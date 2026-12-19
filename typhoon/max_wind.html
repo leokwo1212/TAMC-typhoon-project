@@ -1,0 +1,5293 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>颱風期間觀測與預報最大風比較繪圖系統</title>
+  <style>
+    /* ==========================================================================
+       設計系統與全局變數 (Zero-Dependency Offline CSS - 版面配置 V2 緊湊版)
+       ========================================================================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --border-color: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --brand-primary: #0284c7;
+      --brand-primary-hover: #0369a1;
+      --brand-light: #e0f2fe;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --success-border: #86efac;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --warn-border: #fcd34d;
+      --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.05);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 24px;
+    }
+
+    /* 頂部深色導覽列 (雙欄對齊：左側主標題 / 右側工作表1明細展開列) */
+    .app-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 11px 20px;
+      box-shadow: var(--shadow-md);
+      border-bottom: 3px solid var(--brand-primary);
+    }
+
+    .header-grid {
+      max-width: 1640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 450px 1fr;
+      align-items: center;
+      gap: 18px;
+    }
+
+    @media (max-width: 1120px) {
+      .header-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    .app-title {
+      font-size: 18.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    /* 頂部右側：STEP3 工作表1 明細展開控制列 */
+    .header-table-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .header-table-toggle:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .header-table-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-table-hint {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #7dd3fc;
+      background: rgba(2, 132, 199, 0.25);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 2px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 主雙欄工作區 */
+    .workspace {
+      max-width: 1640px;
+      margin: 14px auto 0;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 450px 1fr;
+      align-items: start;
+      gap: 18px;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 左側控制欄 */
+    .left-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 右側圖表主區 */
+    .right-main {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* 卡片基礎樣式 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 12px;
+    }
+
+    .section-heading {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 可收合區塊標題列 */
+    .collapsible-heading {
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 4px;
+      margin: -2px -4px 8px -4px;
+      border-radius: var(--radius-sm);
+      transition: background-color 0.15s ease;
+    }
+
+    .collapsible-heading:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .card.is-collapsed {
+      padding: 10px 12px;
+    }
+
+    .card.is-collapsed .collapsible-heading {
+      margin-bottom: 0;
+    }
+
+    .collapse-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
+    .collapse-chevron {
+      display: inline-block;
+      transition: transform 0.18s ease;
+      font-size: 10px;
+    }
+
+    .card.is-collapsed .collapse-chevron {
+      transform: rotate(-90deg);
+    }
+
+    /* TAF 原始報文顯示卡片 */
+    .raw-taf-card {
+      background: #ffffff;
+      border: 1.5px solid #22c55e;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .raw-taf-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #166534;
+    }
+
+    .raw-taf-close-btn {
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #86efac;
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .raw-taf-close-btn:hover {
+      background: #dcfce7;
+    }
+
+    .raw-taf-pre {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.42;
+      color: #0f172a;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: pointer;
+      max-height: 195px;
+      overflow: auto;
+    }
+
+    /* 綠色框區域：位於右側欄上方，與左欄測站切換區平行，讓右側資料選擇往上提 */
+    .station-counts-bar {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 36px;
+    }
+
+    .station-counts-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    /* 區塊 1：檔案上傳與各機場配對狀態並排 */
+    .import-split {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 9px;
+      align-items: start;
+    }
+
+    @media (max-width: 500px) {
+      .import-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      padding: 12px 9px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 152px;
+    }
+
+    .dropzone:hover,
+    .dropzone.drag-over {
+      border-color: var(--brand-primary);
+      background-color: var(--brand-light);
+    }
+
+    .dropzone-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #e0f2fe;
+      color: var(--brand-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dropzone-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .dropzone-desc {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .code-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    /* 各機場檔案配對狀態框 */
+    .station-status-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .status-panel-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .station-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .station-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 5px 7px;
+      font-size: 11.5px;
+      gap: 4px;
+    }
+
+    .station-code {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11.5px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .station-name-sub {
+      font-family: var(--font-sans);
+      font-weight: 500;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .badges-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .status-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1.5px 5.5px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border-color: var(--success-border);
+    }
+
+    .badge-wait {
+      background: #f1f5f9;
+      color: #64748b;
+      border-color: #cbd5e1;
+    }
+
+    /* 颱風警報統計表連結列 */
+    .warning-pdf-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      min-height: 14px;
+    }
+
+    .warning-pdf-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .warning-pdf-link:hover {
+      background: #fee2e2;
+      border-color: #f87171;
+      color: #991b1b;
+    }
+
+    .warning-pdf-sublink {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--brand-primary);
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .warning-pdf-sublink:hover {
+      color: var(--brand-primary-hover);
+    }
+
+    /* 左下雙欄：左欄測站切換與匯出 / 右欄 綠色測站筆數條 + 2. 資料選擇 */
+    .lower-left-grid {
+      display: grid;
+      grid-template-columns: 158px 1fr;
+      gap: 9px;
+      align-items: start;
+    }
+
+    @media (max-width: 500px) {
+      .lower-left-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .action-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .right-control-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    /* 測站切換按鈕列表（緊湊高度，讓多測站時整體不致過長） */
+    .station-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      line-height: 1.25;
+    }
+
+    .tab-btn-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .tab-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--brand-primary);
+      color: #ffffff;
+      border-color: var(--brand-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .tab-btn.ready .tab-dot {
+      background: #22c55e;
+    }
+
+    .tab-btn.active.ready .tab-dot {
+      background: #ffffff;
+    }
+
+    /* 警報階段紅框標記按鈕列 (W00 / W06 / W12) */
+    .warning-stage-card {
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .warning-stage-header {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .warning-stage-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .wbtn {
+      padding: 5px 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 5px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .wbtn:hover:not(:disabled) {
+      background: #fef2f2;
+      border-color: #ef4444;
+      color: #b91c1c;
+    }
+
+    .wbtn.active {
+      background: #fef2f2;
+      border-color: #dc2626;
+      color: #dc2626;
+      box-shadow: inset 0 0 0 1px #dc2626;
+    }
+
+    .wbtn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* 匯出按鈕群組 */
+    .export-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 7px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
+      width: 100%;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--text-primary);
+      border-color: var(--border-color);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+      border-color: #94a3b8;
+    }
+
+    .btn-dark-outline {
+      background-color: #f8fafc;
+      color: #0f172a;
+      border-color: #94a3b8;
+    }
+
+    .btn-dark-outline:hover:not(:disabled) {
+      background-color: #e2e8f0;
+    }
+
+    .btn-excel-single {
+      background-color: #0f766e;
+      color: #ffffff;
+    }
+
+    .btn-excel-single:hover:not(:disabled) {
+      background-color: #115e59;
+    }
+
+    .btn-excel-batch {
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+
+    .btn-excel-batch:hover:not(:disabled) {
+      background-color: #0369a1;
+    }
+
+    /* 區塊 2：資料選擇卡片 */
+    .data-select-card {
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .quick-filter-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .qbtn {
+      padding: 5px 4px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 5px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .qbtn:hover {
+      background: var(--bg-hover);
+      border-color: #94a3b8;
+    }
+
+    .qbtn.toggle-active {
+      background: #eff6ff;
+      border-color: var(--brand-primary);
+      color: var(--brand-primary-hover);
+    }
+
+    /* 觀測風速選擇區塊 */
+    .observed-selector-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .observed-header-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .observed-header-row input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: #0f172a;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .diamond-marker {
+      width: 8.5px;
+      height: 8.5px;
+      background: #000000;
+      transform: rotate(45deg);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .observed-radio-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-left: 18px;
+    }
+
+    .observed-radio-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+      transition: background 0.12s ease;
+    }
+
+    .observed-radio-item:hover {
+      background: #e2e8f0;
+    }
+
+    .observed-radio-item input[type="radio"] {
+      accent-color: var(--brand-primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* 風向縱軸起始方向選擇網格 */
+    .dir-axis-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+    }
+
+    /* TAF 勾選列 + 右側空白點擊檢視報文區 */
+    .taf-checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .taf-row-pair {
+      display: grid;
+      grid-template-columns: 1fr 54px;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .taf-check-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4.5px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-light);
+      background: #ffffff;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+      user-select: none;
+      min-width: 0;
+    }
+
+    .taf-check-item:hover {
+      background: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .taf-check-item.unchecked {
+      opacity: 0.55;
+      color: var(--text-muted);
+    }
+
+    .taf-check-item input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--brand-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .taf-color-dot {
+      width: 8.5px;
+      height: 8.5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .taf-label-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .taf-raw-trigger-box {
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+
+    .taf-raw-trigger-box:hover {
+      background: #e0f2fe;
+      border-color: var(--brand-primary);
+    }
+
+    .taf-raw-trigger-box.viewing {
+      background: #dcfce7;
+      border-color: #16a34a;
+      box-shadow: inset 0 0 0 1px #16a34a;
+    }
+
+    .taf-empty-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 14px 8px;
+    }
+
+    /* 右側頂部展開式 STEP3 工作表1 明細表 */
+    .table-drawer {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .table-container {
+      max-height: 360px;
+      overflow: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      padding: 6px 9px;
+      border-bottom: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+      text-align: center;
+    }
+
+    table.data-table thead th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      color: var(--text-primary);
+      font-weight: 700;
+      z-index: 2;
+    }
+
+    table.data-table thead tr:nth-child(2) th {
+      top: 29px;
+    }
+
+    table.data-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .gust-highlight {
+      background-color: #fef3c7;
+      color: #92400e;
+      font-weight: 700;
+    }
+
+    /* 右側圖表區塊 */
+    .charts-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chart-box {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      background: #ffffff;
+      box-shadow: var(--shadow-sm);
+      padding: 10px 12px;
+      position: relative;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* 空狀態提示 */
+    .empty-state {
+      text-align: center;
+      padding: 80px 24px;
+      color: var(--text-secondary);
+      border: 1px dashed var(--border-color);
+      border-radius: var(--radius-lg);
+      background: #ffffff;
+    }
+
+    .empty-state h3 {
+      font-size: 16px;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 13.5px;
+    }
+
+    /* 懸浮互動提示框 (Tooltip) */
+    .chart-tooltip {
+      position: fixed;
+      z-index: 1000;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      font-size: 12px;
+      box-shadow: var(--shadow-lg);
+      min-width: 225px;
+      max-width: 320px;
+      display: none;
+      backdrop-filter: blur(4px);
+    }
+
+    .tooltip-header {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .tooltip-local {
+      font-weight: 700;
+      font-size: 13px;
+      color: #38bdf8;
+    }
+
+    .tooltip-utc {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 0;
+      gap: 12px;
+    }
+
+    .tooltip-series {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #e2e8f0;
+    }
+
+    .tooltip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tooltip-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    /* 警報統計表解析明細 Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 2500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: min(1120px, 100%);
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-btn-open-pdf {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .modal-btn-open-pdf:hover {
+      background: #0369a1;
+    }
+
+    .modal-btn-close {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-btn-close:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow: auto;
+      font-size: 12px;
+    }
+
+    /* Toast 通知訊息框 */
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 11px 15px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      font-size: 13px;
+      border-left: 4px solid var(--brand-primary);
+      animation: slideIn 0.2s ease-out;
+    }
+
+    .toast.success {
+      border-left-color: #22c55e;
+    }
+
+    .toast.warn {
+      border-left-color: #f59e0b;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateY(10px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部深色標題列 (左側標題 / 右側 STEP3 工作表1 展開切換) -->
+  <header class="app-header">
+    <div class="header-grid">
+      <h1 class="app-title">颱風期間觀測與預報最大風比較繪圖系統</h1>
+      <div class="header-table-toggle" id="btnToggleTable" role="button" tabindex="0" aria-expanded="false">
+        <span class="header-table-title">3. 整合數據明細檢視表</span>
+        <span class="header-table-hint" id="tableSummaryHint">尚未載入資料 (點擊展開/收合)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主雙欄工作區 -->
+  <div class="workspace">
+
+    <!-- 左側控制側欄 -->
+    <aside class="left-sidebar">
+
+      <!-- 區塊 1：匯入觀測與預報原始檔案 + 各機場檔案配對狀態 -->
+      <section class="card" id="importCard">
+        <div class="section-heading collapsible-heading" id="btnToggleImport" role="button" tabindex="0" aria-expanded="true" title="點擊收合或展開檔案匯入區">
+          <span>1. 匯入觀測與預報原始檔案</span>
+          <span class="collapse-toggle-btn">
+            <span id="importToggleLabel">收合</span>
+            <span class="collapse-chevron">▼</span>
+          </span>
+        </div>
+
+        <div class="import-split" id="importCardBody">
+          <!-- 拖曳上傳區 -->
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="點擊或拖曳檔案至此處上傳">
+            <div class="dropzone-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div class="dropzone-title">點擊選擇檔案，或將檔案直接拖曳至此框內</div>
+            <div class="dropzone-desc">
+              請選取 <span class="code-tag">report_RCTP.csv</span>、<span class="code-tag">report_RCSS.csv</span>、<span class="code-tag">report_RCKH.csv</span>
+              與單站 <span class="code-tag">TAF_XXXX.txt</span> 或多站聯合 <span class="code-tag">report.txt</span> / <span class="code-tag">TAF_RCXX.txt</span>（可選附 <span class="code-tag">颱風警報統計表.pdf</span>）
+            </div>
+            <input type="file" id="fileInput" multiple accept=".csv,.txt,.pdf" style="display:none;" />
+          </div>
+
+          <!-- 各機場檔案配對狀態 -->
+          <div class="station-status-panel">
+            <div class="status-panel-title">
+              <span>各機場檔案配對狀態</span>
+              <span id="totalLoadedSummary" style="font-weight: 500; font-size: 10.5px;">尚未載入</span>
+            </div>
+            <div class="station-list" id="stationStatusList"></div>
+            <div class="warning-pdf-actions" id="warningPdfStatus"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAF 原始報文顯示卡片 (點擊報文或關閉按鈕可隱藏) -->
+      <section class="raw-taf-card" id="rawTafCard" hidden>
+        <div class="raw-taf-header">
+          <span id="rawTafTitle">TAF 原始報文</span>
+          <button type="button" class="raw-taf-close-btn" id="btnCloseRawTaf">關閉</button>
+        </div>
+        <pre class="raw-taf-pre" id="rawTafContent" title="點擊報文可收合"></pre>
+      </section>
+
+      <!-- 左側下半部：左欄測站切換與匯出按鈕 / 右欄 綠色測站筆數條 + 2. 資料選擇 -->
+      <div class="lower-left-grid">
+
+        <!-- 左欄：測站切換 + 警報階段方框 + PNG 匯出 + STEP3 整合 Excel 匯出 -->
+        <div class="action-column">
+          <div class="card" style="padding: 8px;">
+            <div class="station-tabs" id="stationTabs"></div>
+          </div>
+
+          <div class="card warning-stage-card" id="warningStageCard">
+            <div class="warning-stage-header">
+              <span>警報階段</span>
+              <span id="warningStageHint" style="font-size:10px; font-weight:500; color:var(--text-muted);">未載入PDF</span>
+            </div>
+            <div class="warning-stage-grid" id="warningStageButtons">
+              <button type="button" class="wbtn" data-stage="W00" disabled>W00</button>
+              <button type="button" class="wbtn" data-stage="W06" disabled>W06</button>
+              <button type="button" class="wbtn" data-stage="W12" disabled>W12</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding: 8px;">
+            <div class="export-group">
+              <button type="button" class="btn btn-secondary" id="btnExportSpeedPng" disabled>下載風速圖 PNG</button>
+              <button type="button" class="btn btn-secondary" id="btnExportDirPng" disabled>下載風向圖 PNG</button>
+              <button type="button" class="btn btn-dark-outline" id="btnExportCombinedPng" disabled>下載組合圖 PNG</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding: 8px;">
+            <div class="export-group">
+              <button type="button" class="btn btn-excel-single" id="btnExportExcelSingle" disabled>匯出整合 Excel (.xlsx)</button>
+              <button type="button" class="btn btn-excel-batch" id="btnExportExcelBatch" disabled>批次匯出全部測站 (.xlsx)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右欄：綠色框位置（目前切換測站對應的 METAR / TAF 筆數） + 2. 資料選擇 -->
+        <div class="right-control-column">
+          <div class="station-counts-bar" id="stationCountsBar">
+            <span class="station-counts-title" id="stationCountsLabel">RCTP 桃園</span>
+            <div class="badges-group" id="stationCountsBadges">
+              <span class="status-badge badge-wait">METAR</span>
+              <span class="status-badge badge-wait">TAF</span>
+            </div>
+          </div>
+
+          <section class="card data-select-card">
+            <div class="section-heading" style="margin-bottom: 0;">
+              <span>2. 資料選擇</span>
+            </div>
+
+            <!-- 快捷篩選按鈕列：全選 / 全不選 / AMD / COR -->
+            <div class="quick-filter-row">
+              <button type="button" class="qbtn" id="btnSelectAll">全選</button>
+              <button type="button" class="qbtn" id="btnDeselectAll">全不選</button>
+              <button type="button" class="qbtn" id="btnToggleAmd">AMD</button>
+              <button type="button" class="qbtn" id="btnToggleCor">COR</button>
+            </div>
+
+            <!-- 觀測風速選擇 (預設 METAR觀測最大風(I)，另一選項 AWOS觀測最大風(G)) -->
+            <div class="observed-selector-box">
+              <label class="observed-header-row" title="勾選或取消顯示觀測風速折線">
+                <input type="checkbox" id="chkShowObserved" checked />
+                <span class="diamond-marker"></span>
+                <span style="font-size: 11.5px; font-weight: 700; color: var(--text-secondary);">觀測最大風來源</span>
+              </label>
+              <div class="observed-radio-list">
+                <label class="observed-radio-item">
+                  <input type="radio" name="observedWindMode" value="colI" checked />
+                  <span>METAR觀測最大風(I)</span>
+                </label>
+                <label class="observed-radio-item">
+                  <input type="radio" name="observedWindMode" value="colG" />
+                  <span>AWOS觀測最大風(G)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 風向縱軸起始設定 (順時針 360°) -->
+            <div class="observed-selector-box">
+              <div style="font-size: 11.5px; font-weight: 700; color: var(--text-secondary);">
+                <span>風向縱軸起始（順時針）</span>
+              </div>
+              <div class="dir-axis-grid" id="dirAxisButtons">
+                <button type="button" class="qbtn toggle-active" data-deg="0">北風 0°</button>
+                <button type="button" class="qbtn" data-deg="90">東風 90°</button>
+                <button type="button" class="qbtn" data-deg="180">南風 180°</button>
+                <button type="button" class="qbtn" data-deg="270">西風 270°</button>
+              </div>
+            </div>
+
+            <!-- 各報次 TAF 勾選清單 + 檢視原始報文觸發區 -->
+            <div class="taf-checklist" id="tafChecklist">
+              <div class="taf-empty-hint">請先匯入測站檔案</div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- 右側主視覺區 -->
+    <main class="right-main">
+
+      <!-- 可展開/收合之 STEP3 工作表1 明細表 -->
+      <div class="table-drawer" id="tableDrawer" hidden>
+        <div class="table-container" id="tableContainer"></div>
+      </div>
+
+      <!-- 空狀態畫面 -->
+      <div class="empty-state" id="emptyState">
+        <h3>尚未載入該機場的觀測與預報資料</h3>
+        <p>請在左側拖曳上傳對應的 <span class="code-tag">report_RCTP.csv</span>、<span class="code-tag">report_RCSS.csv</span>、<span class="code-tag">report_RCKH.csv</span> 與單站 <span class="code-tag">TAF_XXXX.txt</span>（或多站聯合 <span class="code-tag">report.txt</span> / <span class="code-tag">TAF_RCXX.txt</span>）。</p>
+      </div>
+
+      <!-- 雙圖表容器 (SVG viewBox 800x400 對齊原始 VBA 比例) -->
+      <div class="charts-wrapper" id="chartsWrapper" hidden>
+        <div class="chart-box">
+          <svg id="svgSpeedChart" class="chart-svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="chart-box">
+          <svg id="svgDirChart" class="chart-svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- 颱風警報統計表解析明細 Modal -->
+  <div class="modal-backdrop" id="warningModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="warningModalTitle">
+      <div class="modal-header">
+        <span class="modal-title" id="warningModalTitle">颱風警報統計表內容</span>
+        <div class="modal-actions">
+          <a id="warningModalOpenPdfLink" class="modal-btn-open-pdf" href="#" target="_blank" rel="noopener noreferrer">開啟原始 PDF</a>
+          <button type="button" class="modal-btn-close" id="btnCloseWarningModal">關閉</button>
+        </div>
+      </div>
+      <div class="modal-body" id="warningModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 浮動懸浮數值提示框 -->
+  <div class="chart-tooltip" id="chartTooltip"></div>
+
+  <!-- 通知訊息容器 -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 颱風期間觀測與預報最大風比較繪圖系統
+     * 完整重現 STEP1_METAR、STEP2_TAF 與 STEP3_繪圖 (支援單站/多站聯合 TAF 檔與新舊兩版颱風警報統計表 PDF)
+     * ==========================================================================
+     */
+
+    const STATION_NAMES = {
+      RCTP: "桃園",
+      RCSS: "松山",
+      RCKH: "高雄",
+      RCFN: "豐年",
+      RCGI: "綠島",
+      RCLY: "蘭嶼",
+      RCKW: "恆春",
+      RCBS: "金門",
+      RCMT: "北竿",
+      RCFG: "南竿",
+      RCCM: "七美",
+      RCWA: "望安",
+      RCQC: "澎湖",
+      RCKU: "嘉義",
+      RCNN: "臺南",
+      RCMQ: "清泉崗",
+      RCYU: "花蓮"
+    };
+
+    const FIXED_STATION_ORDER = [
+      "RCTP", "RCSS", "RCKH", "RCFN", "RCGI", "RCLY", "RCKW",
+      "RCBS", "RCMT", "RCFG", "RCCM", "RCWA", "RCQC", "RCKU",
+      "RCNN", "RCMQ", "RCYU"
+    ];
+
+    const DEFAULT_VISIBLE_STATIONS = ["RCTP", "RCSS", "RCKH"];
+
+    const REPORT_MAX_WIND_STATIONS = new Set([
+      "RCKU", "RCNN", "RCMQ", "RCYU", "RCCM", "RCWA"
+    ]);
+
+    const TAF_PALETTE = [
+      "#d95f02", "#64748b", "#eab308", "#0284c7", "#16a34a", "#6366f1",
+      "#f43f5e", "#94a3b8", "#8b5cf6", "#0d9488", "#b45309", "#be185d"
+    ];
+
+    const MAX_CONTINUOUS_OBS_GAP_MS = 75 * 60 * 1000;
+
+    const state = {
+      stations: {},
+      displayedStations: [...DEFAULT_VISIBLE_STATIONS],
+      activeStation: "RCTP",
+      windMode: "colI",
+      dirStartDeg: 0,
+      showObserved: true,
+      hiddenTafIds: new Set(),
+      activeRawTafId: null,
+      importCollapsed: false,
+      tableExpanded: false,
+      warningReport: null,
+      warningPdfUrl: null,
+      activeWarningStages: new Set()
+    };
+
+    function isReportMaxWindStation(icao) {
+      return REPORT_MAX_WIND_STATIONS.has(String(icao || "").toUpperCase());
+    }
+
+    function getSortedStationList(stationCodes) {
+      const unique = Array.from(new Set(stationCodes.map(c => c.toUpperCase())));
+      return unique.sort((a, b) => {
+        const idxA = FIXED_STATION_ORDER.indexOf(a);
+        const idxB = FIXED_STATION_ORDER.indexOf(b);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return a.localeCompare(b);
+      });
+    }
+
+    function addDisplayedStationAndSort(icao) {
+      const code = icao.toUpperCase();
+      if (!state.displayedStations.includes(code)) {
+        state.displayedStations.push(code);
+      }
+      state.displayedStations = getSortedStationList(state.displayedStations);
+    }
+
+    function getObservedChartLabel() {
+      return state.windMode === "colI" ? "METAR觀測最大風" : "AWOS觀測最大風";
+    }
+
+    function getMetarDisplayWind(row) {
+      return state.windMode === "colI" ? row.formulaMaxWind : row.rawMaxWind;
+    }
+
+    function mapWindDirValue(deg, startDeg = state.dirStartDeg) {
+      if (deg === null || deg === undefined || Number.isNaN(deg)) return null;
+      const start = Number(startDeg) || 0;
+
+      if (start === 0) {
+        if (deg === 360) return 360;
+        return ((deg % 360) + 360) % 360;
+      }
+
+      const norm = ((deg % 360) + 360) % 360;
+      const offset = (norm - start + 360) % 360;
+      return start + offset;
+    }
+
+    function formatWindDirTick(plotVal, startDeg = state.dirStartDeg) {
+      const start = Number(startDeg) || 0;
+      const mod = ((plotVal % 360) + 360) % 360;
+
+      if (mod === 0) {
+        if (start === 0) {
+          return plotVal === 360 ? "360" : "0";
+        }
+        return "360/0";
+      }
+      return String(mod);
+    }
+
+    function getCompassDirectionLabel(plotVal) {
+      const mod = ((plotVal % 360) + 360) % 360;
+      const compassMap = {
+        0: "北",
+        45: "東北",
+        90: "東",
+        135: "東南",
+        180: "南",
+        225: "西南",
+        270: "西",
+        315: "西北"
+      };
+      return compassMap[mod] || "";
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    async function readFileAutoEncoding(file) {
+      const buffer = await file.arrayBuffer();
+      try {
+        const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
+        return utf8Decoder.decode(buffer);
+      } catch (e) {
+        const big5Decoder = new TextDecoder("big5");
+        return big5Decoder.decode(buffer);
+      }
+    }
+
+    // ==========================================================================
+    // STEP 1：METAR 觀測 CSV 解析器
+    // ==========================================================================
+
+    function splitCsvLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function formatLocalTime(localMs) {
+      const d = new Date(localMs);
+      const M = d.getUTCMonth() + 1;
+      const D = d.getUTCDate();
+      const MM = String(M).padStart(2, "0");
+      const DD = String(D).padStart(2, "0");
+      const HH = String(d.getUTCHours()).padStart(2, "0");
+      const mm = String(d.getUTCMinutes()).padStart(2, "0");
+      return {
+        shortLabel: `${M}/${D} ${HH}:${mm}`,
+        axisLabel: `${MM}/${DD} ${HH}:${mm}`
+      };
+    }
+
+    function formatUtcCode(utcMs) {
+      const d = new Date(utcMs);
+      const YYYY = String(d.getUTCFullYear());
+      const MM = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const DD = String(d.getUTCDate()).padStart(2, "0");
+      const HH = String(d.getUTCHours()).padStart(2, "0");
+      const mm = String(d.getUTCMinutes()).padStart(2, "0");
+      return {
+        yyyymm: YYYY + MM,
+        ddhhmm: DD + HH + mm,
+        utcStr: YYYY + MM + DD + HH + mm
+      };
+    }
+
+    function extractGustFromRawMessage(rawMessage) {
+      if (!rawMessage) return null;
+      const m = String(rawMessage).match(/\b(?:VRB|\d{3})\d{2,3}G(\d{2,3})KT\b/);
+      if (!m) return null;
+      const gVal = parseInt(m[1], 10);
+      return Number.isNaN(gVal) ? null : gVal;
+    }
+
+    function parseMetarCsv(csvText, stationCode = "") {
+      const code = String(stationCode || "").toUpperCase();
+      const isReportMaxStation = isReportMaxWindStation(code);
+
+      const lines = csvText
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .split("\n");
+
+      const rows = [];
+      for (let i = 0; i < lines.length; i++) {
+        const rawLine = lines[i].trim();
+        if (!rawLine) continue;
+
+        const cols = splitCsvLine(rawLine);
+        if (cols.length < 4) continue;
+
+        const colA = cols[0];
+        const colB = cols[1];
+
+        if (!/^\d{6}$/.test(colA) || !/^\d{6}$/.test(colB)) {
+          continue;
+        }
+
+        const year = parseInt(colA.slice(0, 4), 10);
+        const month = parseInt(colA.slice(4, 6), 10);
+        const day = parseInt(colB.slice(0, 2), 10);
+        const hour = parseInt(colB.slice(2, 4), 10);
+        const minute = parseInt(colB.slice(4, 6), 10);
+
+        const windDirRaw = (cols[2] || "").toUpperCase();
+        const isVrb = windDirRaw === "VRB";
+        const parsedDir = parseInt(windDirRaw, 10);
+        const windDirNum = isVrb || Number.isNaN(parsedDir) ? 0 : parsedDir;
+
+        const windSpd = parseInt(cols[3], 10);
+        if (Number.isNaN(windSpd)) {
+          continue;
+        }
+
+        const rawMessage = cols[6] || "";
+        const col4RawStr = cols[4] !== undefined ? String(cols[4]).trim() : "";
+        const parsedCol4 = col4RawStr !== "" ? parseInt(col4RawStr, 10) : NaN;
+
+        let rawMaxWind;
+        if (!Number.isNaN(parsedCol4)) {
+          rawMaxWind = parsedCol4;
+        } else if (isReportMaxStation) {
+          const msgGust = extractGustFromRawMessage(rawMessage);
+          rawMaxWind = msgGust !== null ? msgGust : windSpd;
+        } else {
+          continue;
+        }
+
+        const utcMs = Date.UTC(year, month - 1, day, hour, minute, 0);
+        const localMs = utcMs + 8 * 3600 * 1000;
+        const formattedLocal = formatLocalTime(localMs);
+
+        const hasGust = (rawMaxWind - windSpd) >= 10;
+        const gustFlag = hasGust ? "G" : "";
+        const formulaMaxWind = hasGust ? rawMaxWind : windSpd;
+
+        rows.push({
+          yyyymm: colA,
+          ddhhmm: colB,
+          utcStr: colA + colB,
+          utcMs,
+          localMs,
+          localShort: formattedLocal.shortLabel,
+          localAxis: formattedLocal.axisLabel,
+          windDirRaw,
+          isVrb,
+          windDirNum,
+          windSpd,
+          rawMaxWind,
+          gustFlag,
+          formulaMaxWind,
+          rawMessage
+        });
+      }
+
+      rows.sort((a, b) => a.utcMs - b.utcMs);
+      return rows;
+    }
+
+    // ==========================================================================
+    // STEP 2：TAF 報文自動清理、多站拆解與解析器 (保留每份 TAF 原始報文 rawText)
+    // ==========================================================================
+
+    function resolveTafTimestamp(refUtcMs, day, hour, minute = 0) {
+      const refDate = new Date(refUtcMs);
+      const baseYear = refDate.getUTCFullYear();
+      const baseMonth = refDate.getUTCMonth();
+
+      const candidates = [
+        Date.UTC(baseYear, baseMonth - 1, day, hour, minute, 0),
+        Date.UTC(baseYear, baseMonth, day, hour, minute, 0),
+        Date.UTC(baseYear, baseMonth + 1, day, hour, minute, 0)
+      ];
+
+      let best = candidates[1];
+      let minDiff = Math.abs(candidates[1] - refUtcMs);
+      for (const c of candidates) {
+        const diff = Math.abs(c - refUtcMs);
+        if (diff < minDiff) {
+          minDiff = diff;
+          best = c;
+        }
+      }
+      return best;
+    }
+
+    function formatRawTafBlockForDisplay(rawSlice) {
+      const eqIdx = rawSlice.indexOf("=");
+      const core = (eqIdx !== -1 ? rawSlice.slice(0, eqIdx + 1) : rawSlice).trim();
+      return core
+        .replace(/\s+/g, " ")
+        .replace(/\s+(?=(?:TEMPO|BECMG)\b)/g, "\n  ");
+    }
+
+    /**
+     * 將單站或多站聯合 TAF 原始文字依報文內文之 4 碼機場代碼自動分站，
+     * 回傳格式：{ RCSS: "開始時間: ...\n\nTAF RCSS ...", RCTP: "...", ... }
+     */
+    function splitRawTafTextByStation(rawText, fallbackStation = null) {
+      const normalized = rawText
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n");
+
+      const headerTimeMatch = normalized.match(/開始時間\s*[:：]\s*(\d{4}-\d{2}-\d{2}(?:\s+\d{2}:\d{2})?)/);
+      const headerPrefix = headerTimeMatch ? `開始時間: ${headerTimeMatch[1]}\n\n` : "";
+
+      const blockRegex = /\bTAF\s+(?:(?:AMD|COR|RTD)\s+)*(?:([A-Z]{4})\s+)?\d{6}Z/g;
+      const matches = [];
+      let m;
+      while ((m = blockRegex.exec(normalized)) !== null) {
+        const stationCode = (m[1] || fallbackStation || "").toUpperCase();
+        if (!stationCode) continue;
+        matches.push({
+          index: m.index,
+          stationCode
+        });
+      }
+
+      const groupedSlices = new Map();
+      for (let idx = 0; idx < matches.length; idx++) {
+        const startPos = matches[idx].index;
+        const endPos = idx + 1 < matches.length ? matches[idx + 1].index : normalized.length;
+        let slice = normalized.slice(startPos, endPos).trim();
+        if (!slice) continue;
+
+        // 若舊格式單站報文省略機場代碼，自動補回 fallbackStation 以利後續統一解析
+        if (!/\bTAF\s+(?:(?:AMD|COR|RTD)\s+)*[A-Z]{4}\s+\d{6}Z/.test(slice) && fallbackStation) {
+          slice = slice.replace(/^(TAF(?:\s+(?:AMD|COR|RTD))*)\s+(\d{6}Z)/, `$1 ${fallbackStation} $2`);
+        }
+
+        const stn = matches[idx].stationCode;
+        if (!groupedSlices.has(stn)) {
+          groupedSlices.set(stn, []);
+        }
+        groupedSlices.get(stn).push(slice);
+      }
+
+      const result = {};
+      for (const [stn, slices] of groupedSlices.entries()) {
+        result[stn] = headerPrefix + slices.join("\n\n");
+      }
+      return result;
+    }
+
+    function parseRawTafText(rawText, metarRows) {
+      const normalized = rawText
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n");
+
+      const firstTafMatch = normalized.match(/\bTAF\s+(?:(?:AMD|COR|RTD)\s+)*[A-Z]{4}\s+\d{6}Z/);
+      if (!firstTafMatch) {
+        return [];
+      }
+
+      const cleanBody = normalized.slice(firstTafMatch.index);
+      const blockRegex = /\bTAF\s+(?:(?:AMD|COR|RTD)\s+)*[A-Z]{4}\s+\d{6}Z/g;
+      const matches = [];
+      let m;
+      while ((m = blockRegex.exec(cleanBody)) !== null) {
+        matches.push({ index: m.index, text: m[0] });
+      }
+
+      let refUtcMs = Date.now();
+      if (metarRows && metarRows.length > 0) {
+        refUtcMs = metarRows[0].utcMs;
+      } else {
+        const headerTimeMatch = normalized.match(/開始時間\s*[:：]\s*(\d{4})-(\d{2})-(\d{2})/);
+        if (headerTimeMatch) {
+          refUtcMs = Date.UTC(
+            parseInt(headerTimeMatch[1], 10),
+            parseInt(headerTimeMatch[2], 10) - 1,
+            parseInt(headerTimeMatch[3], 10),
+            0, 0, 0
+          );
+        }
+      }
+
+      const parsedTafs = [];
+      const seenBulletinKeys = new Set();
+
+      for (let idx = 0; idx < matches.length; idx++) {
+        const startPos = matches[idx].index;
+        const endPos = idx + 1 < matches.length ? matches[idx + 1].index : cleanBody.length;
+        const rawSlice = cleanBody.slice(startPos, endPos);
+
+        let block = rawSlice.trim();
+        if (!block) continue;
+
+        const eqIndex = block.indexOf("=");
+        if (eqIndex !== -1) {
+          block = block.slice(0, eqIndex);
+        }
+
+        block = block.replace(/\s+/g, " ").trim();
+
+        let bodyTokens = block.split(" ");
+        let isAmd = false;
+        let isCor = false;
+        while (
+          bodyTokens.length > 0 &&
+          (bodyTokens[0] === "TAF" || bodyTokens[0] === "AMD" || bodyTokens[0] === "COR" || bodyTokens[0] === "RTD")
+        ) {
+          const prefix = bodyTokens.shift();
+          if (prefix === "AMD") isAmd = true;
+          if (prefix === "COR") isCor = true;
+        }
+
+        if (bodyTokens.length < 4) continue;
+
+        const stationCode = bodyTokens[0];
+        const issueTime = bodyTokens[1];
+        const validRange = bodyTokens[2];
+
+        const dedupKey = `${stationCode}_${issueTime}_${validRange}_${isAmd ? 1 : 0}_${isCor ? 1 : 0}`;
+        if (seenBulletinKeys.has(dedupKey)) continue;
+        seenBulletinKeys.add(dedupKey);
+
+        const rangeMatch = validRange.match(/^(\d{2})(\d{2})\/(\d{2})(\d{2})$/);
+        if (!rangeMatch) continue;
+
+        const startDay = parseInt(rangeMatch[1], 10);
+        const startHour = parseInt(rangeMatch[2], 10);
+        const endDay = parseInt(rangeMatch[3], 10);
+        const endHour = parseInt(rangeMatch[4], 10);
+
+        const startUtcMs = resolveTafTimestamp(refUtcMs, startDay, startHour, 0);
+        let endUtcMs = resolveTafTimestamp(startUtcMs, endDay, endHour, 0);
+        if (endUtcMs <= startUtcMs) {
+          const d = new Date(startUtcMs);
+          endUtcMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, endDay, endHour, 0, 0);
+        }
+
+        const issueMatch = issueTime.match(/^(\d{2})(\d{2})(\d{2})Z$/);
+        const issueUtcMs = issueMatch
+          ? resolveTafTimestamp(
+              startUtcMs,
+              parseInt(issueMatch[1], 10),
+              parseInt(issueMatch[2], 10),
+              parseInt(issueMatch[3], 10)
+            )
+          : startUtcMs;
+
+        const ddStr = String(startDay).padStart(2, "0");
+        const hhStr = String(startHour).padStart(2, "0");
+        let suffix = "";
+        if (isAmd && isCor) {
+          suffix = "(AMD)(COR)";
+        } else if (isAmd) {
+          suffix = "(AMD)";
+        } else if (isCor) {
+          suffix = "(COR)";
+        }
+        const baseLabel = `${ddStr}日${hhStr}Z TAF${suffix}`;
+
+        let mainDir = null;
+        let mainDirRaw = "";
+        let mainSpd = null;
+        let mainGust = null;
+
+        for (let t = 3; t < bodyTokens.length; t++) {
+          const tok = bodyTokens[t];
+          if (tok === "TEMPO" || tok === "BECMG" || /^PROB\d{2}$/.test(tok) || /^FM\d{6}$/.test(tok)) {
+            break;
+          }
+          const windMatch = tok.match(/^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT$/);
+          if (windMatch) {
+            mainDirRaw = windMatch[1];
+            mainDir = windMatch[1] === "VRB" ? 0 : parseInt(windMatch[1], 10);
+            mainSpd = parseInt(windMatch[2], 10);
+            mainGust = windMatch[3] ? parseInt(windMatch[3], 10) : null;
+            break;
+          }
+        }
+
+        if (mainSpd === null) continue;
+
+        const joinedRest = bodyTokens.slice(3).join(" ");
+        const segmentedStr = joinedRest
+          .replace(/\bPROB\d{2}\s+(?=TEMPO\b)/g, "")
+          .replace(/\s+(?=TEMPO\b|BECMG\b)/g, "\n");
+        const segmentsRaw = segmentedStr.split("\n");
+
+        const changeSegments = [];
+        for (const seg of segmentsRaw) {
+          const sTrim = seg.trim();
+          if (!sTrim.startsWith("TEMPO ") && !sTrim.startsWith("BECMG ")) continue;
+
+          const parts = sTrim.split(/\s+/);
+          const tag = parts[0];
+          const tRange = parts[1] || "";
+          const tMatch = tRange.match(/^(\d{2})(\d{2})\/(\d{2})(\d{2})$/);
+          if (!tMatch) continue;
+
+          const tStartDay = parseInt(tMatch[1], 10);
+          const tStartHour = parseInt(tMatch[2], 10);
+          const tEndDay = parseInt(tMatch[3], 10);
+          const tEndHour = parseInt(tMatch[4], 10);
+
+          const tStartMs = resolveTafTimestamp(startUtcMs, tStartDay, tStartHour, 0);
+          let tEndMs = resolveTafTimestamp(tStartMs, tEndDay, tEndHour, 0);
+          if (tEndMs <= tStartMs) {
+            const d = new Date(tStartMs);
+            tEndMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, tEndDay, tEndHour, 0, 0);
+          }
+
+          let tDir = null;
+          let tDirRaw = "";
+          let tSpd = null;
+          let tGust = null;
+
+          for (let j = 2; j < parts.length; j++) {
+            const wMatch = parts[j].match(/^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT$/);
+            if (wMatch) {
+              tDirRaw = wMatch[1];
+              tDir = wMatch[1] === "VRB" ? 0 : parseInt(wMatch[1], 10);
+              tSpd = parseInt(wMatch[2], 10);
+              tGust = wMatch[3] ? parseInt(wMatch[3], 10) : null;
+              break;
+            }
+          }
+
+          changeSegments.push({
+            tag,
+            tStartMs,
+            tEndMs,
+            tDir,
+            tDirRaw,
+            tSpd,
+            tGust
+          });
+        }
+
+        parsedTafs.push({
+          id: `${stationCode}_${issueTime}_${validRange}_${idx}`,
+          stationCode,
+          issueTime,
+          issueUtcMs,
+          validRange,
+          isAmd,
+          isCor,
+          baseLabel,
+          label: baseLabel,
+          rawText: formatRawTafBlockForDisplay(rawSlice),
+          startUtcMs,
+          endUtcMs,
+          mainDir,
+          mainDirRaw,
+          mainSpd,
+          mainGust,
+          changeSegments
+        });
+      }
+
+      // 統一依發布時間由舊到新排序（同時相容降冪與升冪匯出檔案）
+      parsedTafs.sort((a, b) => a.issueUtcMs - b.issueUtcMs);
+
+      const seenLabels = new Map();
+      parsedTafs.forEach((taf, i) => {
+        const prevCount = seenLabels.get(taf.baseLabel) || 0;
+        seenLabels.set(taf.baseLabel, prevCount + 1);
+        taf.label = prevCount === 0 ? taf.baseLabel : `${taf.baseLabel} [${taf.issueTime}]`;
+        taf.color = TAF_PALETTE[i % TAF_PALETTE.length];
+      });
+
+      return parsedTafs;
+    }
+
+    function buildTimelineRows(metarRows, tafList) {
+      if (metarRows && metarRows.length > 0) {
+        return metarRows.map(r => ({
+          utcMs: r.utcMs,
+          localMs: r.localMs,
+          obsRow: r,
+          isObs: true
+        }));
+      }
+
+      const timeMap = new Map();
+      const oneHourMs = 3600 * 1000;
+      const addHourlyRange = (startMs, endMs) => {
+        if (endMs <= startMs) return;
+        const firstHour = Math.ceil(startMs / oneHourMs) * oneHourMs;
+        for (let t = firstHour; t <= endMs; t += oneHourMs) {
+          if (!timeMap.has(t)) {
+            const localMs = t + 8 * oneHourMs;
+            const fmtLocal = formatLocalTime(localMs);
+            const fmtUtc = formatUtcCode(t);
+            timeMap.set(t, {
+              utcMs: t,
+              localMs,
+              obsRow: null,
+              isObs: false,
+              syntheticMeta: {
+                yyyymm: fmtUtc.yyyymm,
+                ddhhmm: fmtUtc.ddhhmm,
+                utcStr: fmtUtc.utcStr,
+                localShort: fmtLocal.shortLabel,
+                localAxis: fmtLocal.axisLabel
+              }
+            });
+          }
+        }
+      };
+
+      for (const taf of tafList) {
+        addHourlyRange(taf.startUtcMs, taf.endUtcMs);
+        for (const seg of taf.changeSegments) {
+          addHourlyRange(seg.tStartMs, seg.tEndMs);
+        }
+      }
+
+      return Array.from(timeMap.values()).sort((a, b) => a.utcMs - b.utcMs);
+    }
+
+    function evaluateTafOnTimeline(taf, timelineRows) {
+      const results = new Array(timelineRows.length).fill(null);
+
+      const colJ = new Array(timelineRows.length).fill(null);
+      const colJRaw = new Array(timelineRows.length).fill("");
+      const colK = new Array(timelineRows.length).fill(null);
+      const colL = new Array(timelineRows.length).fill(null);
+
+      const colM = new Array(timelineRows.length).fill(null);
+      const colMRaw = new Array(timelineRows.length).fill("");
+      const colN = new Array(timelineRows.length).fill(null);
+      const colO = new Array(timelineRows.length).fill(null);
+
+      for (let r = 0; r < timelineRows.length; r++) {
+        const tRow = timelineRows[r];
+        if (!tRow.isObs) continue;
+        const t = tRow.utcMs;
+        if (t >= taf.startUtcMs && t <= taf.endUtcMs) {
+          colJ[r] = taf.mainDir;
+          colJRaw[r] = taf.mainDirRaw;
+          colK[r] = taf.mainSpd;
+          colL[r] = taf.mainGust;
+        }
+      }
+
+      for (const seg of taf.changeSegments) {
+        for (let r = 0; r < timelineRows.length; r++) {
+          const tRow = timelineRows[r];
+          if (!tRow.isObs) continue;
+          const t = tRow.utcMs;
+          if (t >= seg.tStartMs && t <= seg.tEndMs) {
+            if (seg.tDir !== null) {
+              colM[r] = seg.tDir;
+              colMRaw[r] = seg.tDirRaw;
+            }
+            if (seg.tSpd !== null) colN[r] = seg.tSpd;
+            if (seg.tGust !== null) colO[r] = seg.tGust;
+          }
+        }
+
+        if (seg.tag === "BECMG" && seg.tDir !== null && seg.tSpd !== null) {
+          for (let r = 0; r < timelineRows.length; r++) {
+            const tRow = timelineRows[r];
+            if (!tRow.isObs) continue;
+            const t = tRow.utcMs;
+            if (t > seg.tEndMs && t <= taf.endUtcMs) {
+              colJ[r] = seg.tDir;
+              colJRaw[r] = seg.tDirRaw;
+              colK[r] = seg.tSpd;
+              if (seg.tGust !== null) {
+                colL[r] = seg.tGust;
+              }
+            }
+          }
+        }
+      }
+
+      for (let r = 0; r < timelineRows.length; r++) {
+        const tRow = timelineRows[r];
+        if (!tRow.isObs) continue;
+        const t = tRow.utcMs;
+        if (t >= taf.startUtcMs && t <= taf.endUtcMs) {
+          const vK = colK[r] !== null ? colK[r] : 0;
+          const vL = colL[r] !== null ? colL[r] : 0;
+          const vN = colN[r] !== null ? colN[r] : 0;
+          const vO = colO[r] !== null ? colO[r] : 0;
+
+          const maxSpd = Math.max(vK, vL, vN, vO);
+          let maxDir = colJ[r];
+          let maxDirRaw = colJRaw[r];
+
+          if (maxSpd === colK[r]) {
+            maxDir = colJ[r];
+            maxDirRaw = colJRaw[r];
+          } else if (maxSpd === colO[r]) {
+            maxDir = colM[r];
+            maxDirRaw = colMRaw[r];
+          } else if (maxSpd === colN[r]) {
+            maxDir = colM[r];
+            maxDirRaw = colMRaw[r];
+          } else {
+            maxDir = colJ[r];
+            maxDirRaw = colJRaw[r];
+          }
+
+          results[r] = {
+            maxSpd,
+            maxDir,
+            maxDirRaw: maxDirRaw || String(maxDir).padStart(3, "0")
+          };
+        }
+      }
+
+      return results;
+    }
+
+    // ==========================================================================
+    // 離線 PDF 解析器：臺北航空氣象中心颱風警報統計表
+    // ==========================================================================
+
+    async function inflateDeflateBytes(compressedBytes) {
+      const ds = new DecompressionStream("deflate");
+      const writer = ds.writable.getWriter();
+      writer.write(compressedBytes);
+      writer.close();
+      const resp = new Response(ds.readable);
+      const buf = await resp.arrayBuffer();
+      return new Uint8Array(buf);
+    }
+
+    function decodeAscii85Bytes(inputBytes) {
+      const clean = [];
+      for (let i = 0; i < inputBytes.length; i++) {
+        const b = inputBytes[i];
+        if (b === 32 || b === 9 || b === 10 || b === 13 || b === 0 || b === 12) continue;
+        clean.push(b);
+      }
+      let start = 0;
+      let end = clean.length;
+      if (end >= 2 && clean[0] === 60 && clean[1] === 126) start = 2;
+      if (end - start >= 2 && clean[end - 2] === 126 && clean[end - 1] === 62) end -= 2;
+
+      const out = [];
+      let i = start;
+      while (i < end) {
+        if (clean[i] === 122) {
+          out.push(0, 0, 0, 0);
+          i += 1;
+          continue;
+        }
+        const remain = end - i;
+        const k = Math.min(5, remain);
+        let val = 0;
+        for (let j = 0; j < 5; j++) {
+          const b = j < k ? clean[i + j] : 117;
+          if (b < 33 || b > 117) {
+            throw new Error("Invalid ASCII85 character");
+          }
+          val = val * 85 + (b - 33);
+        }
+        const b0 = (val >>> 24) & 0xff;
+        const b1 = (val >>> 16) & 0xff;
+        const b2 = (val >>> 8) & 0xff;
+        const b3 = val & 0xff;
+        if (k >= 2) out.push(b0);
+        if (k >= 3) out.push(b1);
+        if (k >= 4) out.push(b2);
+        if (k >= 5) out.push(b3);
+        i += k;
+      }
+      return new Uint8Array(out);
+    }
+
+    function parseToUnicodeCmap(cmapText) {
+      const toUnicode = new Map();
+
+      const bfCharRegex = /beginbfchar\s*([\s\S]*?)\s*endbfchar/g;
+      let bMatch;
+      while ((bMatch = bfCharRegex.exec(cmapText)) !== null) {
+        const pairRegex = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+        let pMatch;
+        while ((pMatch = pairRegex.exec(bMatch[1])) !== null) {
+          const code = parseInt(pMatch[1], 16);
+          const dstHex = pMatch[2];
+          let chars = "";
+          for (let j = 0; j < dstHex.length; j += 4) {
+            chars += String.fromCharCode(parseInt(dstHex.slice(j, j + 4), 16));
+          }
+          toUnicode.set(code, chars);
+        }
+      }
+
+      const bfRangeRegex = /beginbfrange\s*([\s\S]*?)\s*endbfrange/g;
+      let rMatch;
+      while ((rMatch = bfRangeRegex.exec(cmapText)) !== null) {
+        const rangeRegex = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+        let item;
+        while ((item = rangeRegex.exec(rMatch[1])) !== null) {
+          const startCode = parseInt(item[1], 16);
+          const endCode = parseInt(item[2], 16);
+          const dstStart = parseInt(item[3], 16);
+          for (let c = startCode; c <= endCode; c++) {
+            toUnicode.set(c, String.fromCharCode(dstStart + (c - startCode)));
+          }
+        }
+      }
+
+      return toUnicode;
+    }
+
+    function parseTrueTypeCmapGidToChar(ttfBytes) {
+      const dv = new DataView(ttfBytes.buffer, ttfBytes.byteOffset, ttfBytes.byteLength);
+      const numTables = dv.getUint16(4, false);
+      let cmapOffset = 0;
+      for (let i = 0; i < numTables; i++) {
+        const recOffset = 12 + i * 16;
+        const tag = String.fromCharCode(
+          ttfBytes[recOffset],
+          ttfBytes[recOffset + 1],
+          ttfBytes[recOffset + 2],
+          ttfBytes[recOffset + 3]
+        );
+        if (tag === "cmap") {
+          cmapOffset = dv.getUint32(recOffset + 8, false);
+          break;
+        }
+      }
+      if (!cmapOffset) return new Map();
+
+      const numSubtables = dv.getUint16(cmapOffset + 2, false);
+      let chosenOffset = 0;
+      let chosenFormat = 0;
+
+      for (let i = 0; i < numSubtables; i++) {
+        const subRec = cmapOffset + 4 + i * 8;
+        const platformID = dv.getUint16(subRec, false);
+        const offset = cmapOffset + dv.getUint32(subRec + 4, false);
+        const fmt = dv.getUint16(offset, false);
+        if (fmt === 12 && (platformID === 3 || platformID === 0)) {
+          chosenOffset = offset;
+          chosenFormat = 12;
+          break;
+        }
+        if (fmt === 4 && (platformID === 3 || platformID === 0) && chosenFormat !== 12) {
+          chosenOffset = offset;
+          chosenFormat = 4;
+        }
+      }
+
+      const gidToChar = new Map();
+      if (!chosenOffset) return gidToChar;
+
+      if (chosenFormat === 12) {
+        const nGroups = dv.getUint32(chosenOffset + 12, false);
+        for (let g = 0; g < nGroups; g++) {
+          const gOff = chosenOffset + 16 + g * 12;
+          const startChar = dv.getUint32(gOff, false);
+          const endChar = dv.getUint32(gOff + 4, false);
+          const startGlyph = dv.getUint32(gOff + 8, false);
+          for (let cp = startChar; cp <= endChar; cp++) {
+            const gid = startGlyph + (cp - startChar);
+            if (!gidToChar.has(gid)) {
+              gidToChar.set(gid, String.fromCodePoint(cp));
+            }
+          }
+        }
+      } else if (chosenFormat === 4) {
+        const segCountX2 = dv.getUint16(chosenOffset + 6, false);
+        const segCount = segCountX2 / 2;
+        const endCodesOffset = chosenOffset + 14;
+        const startCodesOffset = endCodesOffset + segCountX2 + 2;
+        const idDeltaOffset = startCodesOffset + segCountX2;
+        const idRangeOffsetBase = idDeltaOffset + segCountX2;
+
+        for (let i = 0; i < segCount; i++) {
+          const endCode = dv.getUint16(endCodesOffset + i * 2, false);
+          const startCode = dv.getUint16(startCodesOffset + i * 2, false);
+          const idDelta = dv.getInt16(idDeltaOffset + i * 2, false);
+          const idRangeOffset = dv.getUint16(idRangeOffsetBase + i * 2, false);
+          if (startCode === 0xffff) continue;
+
+          for (let cp = startCode; cp <= endCode; cp++) {
+            let gid = 0;
+            if (idRangeOffset === 0) {
+              gid = (cp + idDelta) & 0xffff;
+            } else {
+              const addr = idRangeOffsetBase + i * 2 + idRangeOffset + (cp - startCode) * 2;
+              const val = dv.getUint16(addr, false);
+              if (val !== 0) {
+                gid = (val + idDelta) & 0xffff;
+              }
+            }
+            if (gid > 0 && !gidToChar.has(gid)) {
+              gidToChar.set(gid, String.fromCodePoint(cp));
+            }
+          }
+        }
+      }
+      return gidToChar;
+    }
+
+    function extractBinaryStreamsFromPdf(uint8Arr) {
+      const latin1 = new TextDecoder("latin1").decode(uint8Arr);
+      const streams = [];
+      const regex = /stream\r?\n/g;
+      let match;
+      while ((match = regex.exec(latin1)) !== null) {
+        const startIdx = match.index + match[0].length;
+        const endIdx = latin1.indexOf("endstream", startIdx);
+        if (endIdx === -1) break;
+        let sliceEnd = endIdx;
+        if (uint8Arr[sliceEnd - 1] === 0x0a) sliceEnd--;
+        if (uint8Arr[sliceEnd - 1] === 0x0d) sliceEnd--;
+        const dictContext = latin1.slice(Math.max(0, match.index - 320), match.index);
+        streams.push({
+          dictContext,
+          bytes: uint8Arr.slice(startIdx, sliceEnd)
+        });
+        regex.lastIndex = endIdx + 9;
+      }
+      return streams;
+    }
+
+    function parsePdfLiteralBytes(innerStr) {
+      const bytes = [];
+      let i = 0;
+      const n = innerStr.length;
+      while (i < n) {
+        const ch = innerStr[i];
+        if (ch === "\\") {
+          i++;
+          if (i >= n) break;
+          const nxt = innerStr[i];
+          if (nxt >= "0" && nxt <= "7") {
+            let oct = nxt;
+            for (let k = 0; k < 2; k++) {
+              if (i + 1 < n && innerStr[i + 1] >= "0" && innerStr[i + 1] <= "7") {
+                i++;
+                oct += innerStr[i];
+              } else {
+                break;
+              }
+            }
+            bytes.push(parseInt(oct, 8));
+          } else if (nxt === "n") {
+            bytes.push(10);
+          } else if (nxt === "r") {
+            bytes.push(13);
+          } else if (nxt === "t") {
+            bytes.push(9);
+          } else if (nxt === "b") {
+            bytes.push(8);
+          } else if (nxt === "f") {
+            bytes.push(12);
+          } else if (nxt === "(" || nxt === ")" || nxt === "\\") {
+            bytes.push(nxt.charCodeAt(0));
+          } else if (nxt === "\r") {
+            if (i + 1 < n && innerStr[i + 1] === "\n") i++;
+          } else if (nxt === "\n") {
+            // line continuation
+          } else {
+            bytes.push(nxt.charCodeAt(0));
+          }
+        } else {
+          bytes.push(ch.charCodeAt(0));
+        }
+        i++;
+      }
+      return bytes;
+    }
+
+    function multiplyPdfMatrix(m1, m2) {
+      const [a1, b1, c1, d1, e1, f1] = m1;
+      const [a2, b2, c2, d2, e2, f2] = m2;
+      return [
+        a1 * a2 + b1 * c2,
+        a1 * b2 + b1 * d2,
+        c1 * a2 + d1 * c2,
+        c1 * b2 + d1 * d2,
+        e1 * a2 + f1 * c2 + e2,
+        e1 * b2 + f1 * d2 + f2
+      ];
+    }
+
+    function extractPositionedTextRunsFromContentStream(cs, toUnicode, gidToChar) {
+      const decodeStringToken = (tokenStr) => {
+        if (tokenStr.startsWith("<")) {
+          const hexClean = tokenStr.slice(1, -1).replace(/\s+/g, "");
+          let out = "";
+          if (toUnicode.size > 0) {
+            let maxKey = 0;
+            for (const k of toUnicode.keys()) {
+              if (k > maxKey) maxKey = k;
+            }
+            if (maxKey > 255 && hexClean.length % 4 === 0) {
+              for (let j = 0; j < hexClean.length; j += 4) {
+                const code = parseInt(hexClean.slice(j, j + 4), 16);
+                out += toUnicode.get(code) || gidToChar.get(code) || "";
+              }
+              return out;
+            } else {
+              for (let j = 0; j < hexClean.length; j += 2) {
+                const code = parseInt(hexClean.slice(j, j + 2), 16);
+                out += toUnicode.get(code) || String.fromCharCode(code);
+              }
+              return out;
+            }
+          }
+          for (let j = 0; j < hexClean.length; j += 4) {
+            const gid = parseInt(hexClean.slice(j, j + 4), 16);
+            out += gidToChar.get(gid) || "";
+          }
+          return out;
+        }
+        if (tokenStr.startsWith("(")) {
+          const byteVals = parsePdfLiteralBytes(tokenStr.slice(1, -1));
+          let out = "";
+          for (const b of byteVals) {
+            if (toUnicode.size > 0 && toUnicode.has(b)) {
+              out += toUnicode.get(b);
+            } else {
+              out += String.fromCharCode(b);
+            }
+          }
+          return out;
+        }
+        return "";
+      };
+
+      const runs = [];
+      let ctm = [1, 0, 0, 1, 0, 0];
+      const ctmStack = [];
+      let tm = [1, 0, 0, 1, 0, 0];
+      let tlm = [1, 0, 0, 1, 0, 0];
+      let tl = 0;
+      const operands = [];
+
+      let i = 0;
+      const n = cs.length;
+      const isDelim = (c) =>
+        c === " " || c === "\t" || c === "\r" || c === "\n" || c === "\0" || c === "\f" ||
+        c === "(" || c === ")" || c === "<" || c === ">" || c === "[" || c === "]" ||
+        c === "{" || c === "}" || c === "/" || c === "%";
+
+      while (i < n) {
+        const ch = cs[i];
+        if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n" || ch === "\0" || ch === "\f") {
+          i++;
+          continue;
+        }
+        if (ch === "%") {
+          while (i < n && cs[i] !== "\r" && cs[i] !== "\n") i++;
+          continue;
+        }
+        if (ch === "(") {
+          const start = i;
+          let depth = 1;
+          i++;
+          while (i < n && depth > 0) {
+            if (cs[i] === "\\") {
+              i += 2;
+              continue;
+            }
+            if (cs[i] === "(") depth++;
+            else if (cs[i] === ")") depth--;
+            i++;
+          }
+          operands.push(cs.slice(start, i));
+          continue;
+        }
+        if (ch === "<" && i + 1 < n && cs[i + 1] !== "<") {
+          const start = i;
+          const end = cs.indexOf(">", i + 1);
+          if (end === -1) break;
+          operands.push(cs.slice(start, end + 1));
+          i = end + 1;
+          continue;
+        }
+        if (ch === "[") {
+          const start = i;
+          let depth = 1;
+          i++;
+          while (i < n && depth > 0) {
+            if (cs[i] === "(") {
+              i++;
+              let pdepth = 1;
+              while (i < n && pdepth > 0) {
+                if (cs[i] === "\\") {
+                  i += 2;
+                  continue;
+                }
+                if (cs[i] === "(") pdepth++;
+                else if (cs[i] === ")") pdepth--;
+                i++;
+              }
+              continue;
+            }
+            if (cs[i] === "[") depth++;
+            else if (cs[i] === "]") depth--;
+            i++;
+          }
+          operands.push(cs.slice(start, i));
+          continue;
+        }
+        if (ch === "<" && i + 1 < n && cs[i + 1] === "<") {
+          const end = cs.indexOf(">>", i + 2);
+          if (end === -1) break;
+          i = end + 2;
+          continue;
+        }
+
+        const start = i;
+        if (ch === "/") {
+          i++;
+          while (i < n && !isDelim(cs[i])) i++;
+        } else {
+          while (i < n && !isDelim(cs[i])) i++;
+        }
+        if (i === start) {
+          i++;
+          continue;
+        }
+        const tok = cs.slice(start, i);
+
+        if (tok === "q") {
+          ctmStack.push([...ctm]);
+          operands.length = 0;
+        } else if (tok === "Q") {
+          if (ctmStack.length > 0) ctm = ctmStack.pop();
+          operands.length = 0;
+        } else if (tok === "cm" && operands.length >= 6) {
+          const vals = operands.slice(-6).map(Number);
+          ctm = multiplyPdfMatrix(vals, ctm);
+          operands.length = 0;
+        } else if (tok === "BT") {
+          tm = [1, 0, 0, 1, 0, 0];
+          tlm = [1, 0, 0, 1, 0, 0];
+          operands.length = 0;
+        } else if (tok === "ET") {
+          operands.length = 0;
+        } else if (tok === "TL" && operands.length >= 1) {
+          tl = parseFloat(operands[operands.length - 1]) || 0;
+          operands.length = 0;
+        } else if (tok === "Tm" && operands.length >= 6) {
+          const vals = operands.slice(-6).map(Number);
+          tm = [...vals];
+          tlm = [...vals];
+          operands.length = 0;
+        } else if (tok === "Td" && operands.length >= 2) {
+          const tx = parseFloat(operands[operands.length - 2]) || 0;
+          const ty = parseFloat(operands[operands.length - 1]) || 0;
+          tlm = multiplyPdfMatrix([1, 0, 0, 1, tx, ty], tlm);
+          tm = [...tlm];
+          operands.length = 0;
+        } else if (tok === "TD" && operands.length >= 2) {
+          const tx = parseFloat(operands[operands.length - 2]) || 0;
+          const ty = parseFloat(operands[operands.length - 1]) || 0;
+          tl = -ty;
+          tlm = multiplyPdfMatrix([1, 0, 0, 1, tx, ty], tlm);
+          tm = [...tlm];
+          operands.length = 0;
+        } else if (tok === "T*") {
+          tlm = multiplyPdfMatrix([1, 0, 0, 1, 0, -tl], tlm);
+          tm = [...tlm];
+          operands.length = 0;
+        } else if (tok === "Tj" && operands.length >= 1) {
+          const txtVal = decodeStringToken(operands[operands.length - 1]).trim();
+          const finalMat = multiplyPdfMatrix(tm, ctm);
+          if (txtVal) {
+            runs.push({ x: finalMat[4], y: finalMat[5], text: txtVal });
+          }
+          operands.length = 0;
+        } else if (tok === "TJ" && operands.length >= 1) {
+          const arrRaw = operands[operands.length - 1];
+          const inner = arrRaw.startsWith("[") ? arrRaw.slice(1, -1) : arrRaw;
+          let out = "";
+          let j = 0;
+          const an = inner.length;
+          while (j < an) {
+            const c = inner[j];
+            if (c === " " || c === "\t" || c === "\r" || c === "\n") {
+              j++;
+              continue;
+            }
+            if (c === "(") {
+              const st = j;
+              let dp = 1;
+              j++;
+              while (j < an && dp > 0) {
+                if (inner[j] === "\\") {
+                  j += 2;
+                  continue;
+                }
+                if (inner[j] === "(") dp++;
+                else if (inner[j] === ")") dp--;
+                j++;
+              }
+              out += decodeStringToken(inner.slice(st, j));
+            } else if (c === "<") {
+              const en = inner.indexOf(">", j + 1);
+              if (en === -1) break;
+              out += decodeStringToken(inner.slice(j, en + 1));
+              j = en + 1;
+            } else {
+              const st = j;
+              while (j < an && inner[j] !== " " && inner[j] !== "\t" && inner[j] !== "\r" && inner[j] !== "\n" && inner[j] !== "(" && inner[j] !== "<") {
+                j++;
+              }
+              const numVal = parseFloat(inner.slice(st, j));
+              if (!Number.isNaN(numVal) && numVal < -100) {
+                out += " ";
+              }
+            }
+          }
+          const finalMat = multiplyPdfMatrix(tm, ctm);
+          const txtVal = out.trim();
+          if (txtVal) {
+            runs.push({ x: finalMat[4], y: finalMat[5], text: txtVal });
+          }
+          operands.length = 0;
+        } else {
+          if (/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(tok) || tok.startsWith("/")) {
+            operands.push(tok);
+          } else {
+            operands.length = 0;
+          }
+        }
+      }
+
+      return runs;
+    }
+
+    function normalizeStageCode(rawCode) {
+      if (!rawCode) return "";
+      const up = rawCode.toUpperCase().trim();
+      if (up === "WOO") return "W00";
+      return up;
+    }
+
+    function computeWarningStageIntervals(rows, airportList) {
+      const intervalsByShortCode = {};
+      airportList.forEach(code => {
+        intervalsByShortCode[code] = {};
+      });
+
+      for (let i = 0; i < rows.length; i++) {
+        const cur = rows[i];
+        const next = rows[i + 1];
+        const startLocalMs = cur.localMs;
+        const endLocalMs = next ? next.localMs : cur.localMs + 3 * 3600 * 1000;
+
+        for (const ap of airportList) {
+          const stg = cur.stagesByAirport[ap];
+          if (!stg || stg === "A") continue;
+
+          if (!intervalsByShortCode[ap][stg]) {
+            intervalsByShortCode[ap][stg] = [];
+          }
+          const list = intervalsByShortCode[ap][stg];
+          const prevSeg = list[list.length - 1];
+          if (prevSeg && Math.abs(prevSeg.endLocalMs - startLocalMs) <= 60 * 1000) {
+            prevSeg.endLocalMs = endLocalMs;
+          } else {
+            list.push({
+              stage: stg,
+              startLocalMs,
+              endLocalMs
+            });
+          }
+        }
+      }
+
+      return intervalsByShortCode;
+    }
+
+    async function parseTyphoonWarningPdf(file) {
+      const arrayBuf = await file.arrayBuffer();
+      const pdfBytes = new Uint8Array(arrayBuf);
+      const rawStreams = extractBinaryStreamsFromPdf(pdfBytes);
+
+      const toUnicode = new Map();
+      let gidToChar = new Map();
+      const contentStreams = [];
+
+      for (const sObj of rawStreams) {
+        let buf = sObj.bytes;
+        const hasA85 = sObj.dictContext.includes("/ASCII85Decode");
+        const hasFlate = sObj.dictContext.includes("/FlateDecode");
+
+        if (hasA85) {
+          try {
+            buf = decodeAscii85Bytes(buf);
+          } catch (e) {
+            continue;
+          }
+        }
+
+        if (hasFlate || !hasA85) {
+          try {
+            buf = await inflateDeflateBytes(buf);
+          } catch (e) {
+            if (hasFlate) continue;
+          }
+        }
+
+        if (
+          buf.length > 100 &&
+          ((buf[0] === 0x00 && buf[1] === 0x01 && buf[2] === 0x00 && buf[3] === 0x00) ||
+            (buf[0] === 0x4f && buf[1] === 0x54 && buf[2] === 0x54 && buf[3] === 0x4f))
+        ) {
+          const parsedMap = parseTrueTypeCmapGidToChar(buf);
+          if (parsedMap.size > gidToChar.size) {
+            gidToChar = parsedMap;
+          }
+          continue;
+        }
+
+        const str = new TextDecoder("latin1").decode(buf);
+
+        if (str.includes("begincmap") && (str.includes("beginbfchar") || str.includes("beginbfrange"))) {
+          const cmapEntries = parseToUnicodeCmap(str);
+          for (const [k, v] of cmapEntries.entries()) {
+            toUnicode.set(k, v);
+          }
+          continue;
+        }
+
+        if (str.includes("BT") && (str.includes("Tj") || str.includes("TJ"))) {
+          contentStreams.push(str);
+        }
+      }
+
+      const decodedRuns = [];
+      for (const cs of contentStreams) {
+        const runs = extractPositionedTextRunsFromContentStream(cs, toUnicode, gidToChar);
+        decodedRuns.push(...runs);
+      }
+
+      const sortedRuns = [...decodedRuns].sort((a, b) =>
+        Math.abs(a.y - b.y) <= 3.0 ? a.x - b.x : b.y - a.y
+      );
+      const mergedLines = [];
+      for (const item of sortedRuns) {
+        if (!item.text) continue;
+        const lastLine = mergedLines[mergedLines.length - 1];
+        if (lastLine && Math.abs(lastLine.y - item.y) <= 3.0) {
+          lastLine.text += " " + item.text;
+        } else {
+          mergedLines.push({ y: item.y, text: item.text });
+        }
+      }
+
+      let typhoonId = "";
+      let typhoonName = "";
+      let fillDateYear = null;
+
+      for (const line of mergedLines) {
+        const idMatch = line.text.match(/颱風編號\s*[:：]\s*(\d+)/);
+        if (idMatch) {
+          typhoonId = idMatch[1].trim();
+        }
+        const nameMatch = line.text.match(/颱風名稱\s*[:：]\s*(.+)/);
+        if (nameMatch) {
+          typhoonName = nameMatch[1].replace(/\s*填表日期\s*[:：].*$/, "").trim();
+        }
+        const dateMatch = line.text.match(/填表日期\s*[:：]\s*(\d{4})-\d{2}-\d{2}/);
+        if (dateMatch) {
+          fillDateYear = parseInt(dateMatch[1], 10);
+        }
+      }
+
+      let baseYear = new Date().getFullYear();
+      if (/^\d{4}$/.test(typhoonId)) {
+        baseYear = 2000 + parseInt(typhoonId.slice(0, 2), 10);
+      } else if (fillDateYear !== null) {
+        baseYear = fillDateYear;
+      }
+
+      const knownAirports = new Set([
+        "SS", "TP", "KH", "FN", "GI", "LY",
+        "MT/FG", "MTFG", "BS", "CM", "WA", "CMWA",
+        "KW", "MQ", "NN", "KU", "YU", "QC"
+      ]);
+
+      let airportList = [];
+      for (const line of mergedLines) {
+        const tokens = line.text.split(/\s+/).filter(t => knownAirports.has(t));
+        if (tokens.length >= 3) {
+          airportList = tokens;
+          break;
+        }
+      }
+      if (airportList.length === 0) {
+        airportList = ["TP", "KH", "SS", "FN", "GI", "LY", "MTFG", "CMWA", "BS", "KW", "MQ", "NN", "KU", "YU", "QC"];
+      }
+
+      const hasLatLonHeader = mergedLines.some(l => /北緯|東經/.test(l.text));
+
+      const bulletRows = [];
+      let prevMonth = null;
+      let curYear = baseYear;
+
+      for (const line of mergedLines) {
+        const rowMatch = line.text.match(
+          /^(\d{1,2})\s+(\d{2})\/(\d{2})\s+(\d{2})(\d{2})L\s+(?:([\d.]+[NS]\s+[\d.]+[EW])\s+)?\d+\s+\d+\/\d+\s+\d+\/\d+\s+\d+\s+(.+)$/
+        );
+        if (!rowMatch) continue;
+
+        const seq = rowMatch[1];
+        const rawMonth = parseInt(rowMatch[2], 10);
+        const rawDay = parseInt(rowMatch[3], 10);
+        const rawHour = parseInt(rowMatch[4], 10);
+        const rawMinute = parseInt(rowMatch[5], 10);
+        const hasRowLatLon = Boolean(rowMatch[6]);
+        const stagesPart = rowMatch[7].trim();
+
+        if (prevMonth !== null && rawMonth < prevMonth) {
+          curYear += 1;
+        }
+        prevMonth = rawMonth;
+
+        let localMs = Date.UTC(curYear, rawMonth - 1, rawDay, rawHour, rawMinute, 0);
+
+        const isNewEdition = fillDateYear === null && !hasLatLonHeader && !hasRowLatLon;
+        if (isNewEdition) {
+          localMs -= 3600 * 1000;
+        }
+
+        const dataDate = new Date(localMs);
+        const dataYear = dataDate.getUTCFullYear();
+        const dataMonth = dataDate.getUTCMonth() + 1;
+        const dataDay = dataDate.getUTCDate();
+        const dataHour = dataDate.getUTCHours();
+        const dataMinute = dataDate.getUTCMinutes();
+
+        if (isNewEdition && dataYear !== curYear) {
+          curYear = dataYear;
+          prevMonth = dataMonth;
+        }
+
+        const tokens = stagesPart.split(/\s+/).map(normalizeStageCode);
+        const stagesByAirport = {};
+        airportList.forEach((ap, idx) => {
+          stagesByAirport[ap] = tokens[idx] || "A";
+        });
+
+        bulletRows.push({
+          seq,
+          month: dataMonth,
+          day: dataDay,
+          hour: dataHour,
+          minute: dataMinute,
+          localMs,
+          stagesByAirport
+        });
+      }
+
+      if (bulletRows.length === 0) {
+        return null;
+      }
+
+      const intervalsByShortCode = computeWarningStageIntervals(bulletRows, airportList);
+
+      return {
+        fileName: file.name,
+        typhoonId,
+        typhoonName,
+        baseYear,
+        airportList,
+        bulletRows,
+        intervalsByShortCode,
+        extractedLines: mergedLines.map(l => l.text)
+      };
+    }
+
+    function setWarningPdfFile(file) {
+      if (state.warningPdfUrl) {
+        URL.revokeObjectURL(state.warningPdfUrl);
+        state.warningPdfUrl = null;
+      }
+      if (file) {
+        state.warningPdfUrl = URL.createObjectURL(file);
+      }
+    }
+
+    function openWarningDetailModal() {
+      const rep = state.warningReport;
+      if (!rep) return;
+
+      const modal = document.getElementById("warningModal");
+      const titleEl = document.getElementById("warningModalTitle");
+      const openLink = document.getElementById("warningModalOpenPdfLink");
+      const bodyEl = document.getElementById("warningModalBody");
+
+      const tyTitle = [rep.typhoonId, rep.typhoonName].filter(Boolean).join(" ");
+      titleEl.textContent = `颱風警報統計表${tyTitle ? ` — ${tyTitle}` : ""} (${rep.fileName})`;
+
+      if (state.warningPdfUrl) {
+        openLink.href = state.warningPdfUrl;
+        openLink.style.display = "inline-flex";
+      } else {
+        openLink.style.display = "none";
+      }
+
+      const apHeaders = rep.airportList.map(ap => `<th>${escapeXml(ap)}</th>`).join("");
+      const rowsHtml = rep.bulletRows.map(r => {
+        const dtLabel = formatLocalTime(r.localMs).shortLabel;
+        const stageBgMap = {
+          W36: "#fff8f8",
+          W24: "#fff1f1",
+          W12: "#fee2e2",
+          W06: "#fecaca",
+          W00: "#fca5a5"
+        };
+        const cellsHtml = rep.airportList.map(ap => {
+          const stg = r.stagesByAirport[ap] || "A";
+          const isW = stg.startsWith("W");
+          const bgColor = stageBgMap[stg] || "#fef2f2";
+          const cellStyle = isW ? `style="background:${bgColor}; color:#991b1b; font-weight:700;"` : 'style="color:#64748b;"';
+          return `<td ${cellStyle}>${escapeXml(stg)}</td>`;
+        }).join("");
+        return `
+          <tr>
+            <td>${escapeXml(r.seq)}</td>
+            <td><strong>${escapeXml(dtLabel)}</strong></td>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join("");
+
+      bodyEl.innerHTML = `
+        <div style="margin-bottom:8px; color:var(--text-secondary);">
+          共解析 <strong>${rep.bulletRows.length}</strong> 報警報紀錄（已統一以資料時間對齊）。可直接點擊右上角「開啟原始 PDF」檢視原檔，或檢視下方各機場警報階段明細：
+        </div>
+        <div style="overflow:auto; max-height:60vh; border:1px solid var(--border-light); border-radius:6px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>報次</th>
+                <th>資料時間 (L)</th>
+                ${apHeaders}
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+
+      modal.hidden = false;
+    }
+
+    function closeWarningDetailModal() {
+      document.getElementById("warningModal").hidden = true;
+    }
+
+    function getShortCodeFromIcao(icao) {
+      if (!icao) return "";
+      const up = icao.toUpperCase();
+      if (up.startsWith("RC") && up.length === 4) {
+        return up.slice(2);
+      }
+      return up;
+    }
+
+    function getStageMapForStation(icao) {
+      if (!state.warningReport) return null;
+      const map = state.warningReport.intervalsByShortCode;
+      const shortCode = getShortCodeFromIcao(icao);
+      if (map[shortCode]) return map[shortCode];
+      if (shortCode === "FG" || shortCode === "MT") return map["MTFG"] || map["MT/FG"] || null;
+      if (shortCode === "CM" || shortCode === "WA") return map["CMWA"] || null;
+      return null;
+    }
+
+    function getActiveWarningBoxesForStation(icao, minTimeMs, maxTimeMs) {
+      if (!state.warningReport || state.activeWarningStages.size === 0) return [];
+      const stgMap = getStageMapForStation(icao);
+      if (!stgMap) return [];
+
+      const boxes = [];
+      for (const stage of ["W12", "W06", "W00"]) {
+        if (!state.activeWarningStages.has(stage)) continue;
+        const intervals = stgMap[stage] || [];
+        for (const iv of intervals) {
+          if (iv.endLocalMs <= minTimeMs || iv.startLocalMs >= maxTimeMs) continue;
+          boxes.push({
+            stage: iv.stage,
+            startLocalMs: Math.max(iv.startLocalMs, minTimeMs),
+            endLocalMs: Math.min(iv.endLocalMs, maxTimeMs)
+          });
+        }
+      }
+      return boxes;
+    }
+
+    // ==========================================================================
+    // 檔案匯入與測站狀態管理
+    // ==========================================================================
+
+    function ensureStationSlot(icao) {
+      const code = icao.toUpperCase();
+      if (!state.stations[code]) {
+        state.stations[code] = {
+          metarFileName: null,
+          metarRows: [],
+          tafFileName: null,
+          tafRawText: null,
+          tafList: [],
+          timelineRows: [],
+          evaluatedSeries: []
+        };
+      }
+      return state.stations[code];
+    }
+
+    function recomputeStation(icao) {
+      const st = state.stations[icao];
+      if (!st) return;
+
+      if (st.tafRawText) {
+        st.tafList = parseRawTafText(st.tafRawText, st.metarRows);
+      } else {
+        st.tafList = [];
+      }
+
+      if (st.metarRows.length > 0 || st.tafList.length > 0) {
+        st.timelineRows = buildTimelineRows(st.metarRows, st.tafList);
+        st.evaluatedSeries = st.tafList.map(taf => ({
+          taf,
+          points: evaluateTafOnTimeline(taf, st.timelineRows)
+        }));
+      } else {
+        st.timelineRows = [];
+        st.evaluatedSeries = [];
+      }
+    }
+
+    function setImportCollapsed(collapsed) {
+      state.importCollapsed = Boolean(collapsed);
+      const cardEl = document.getElementById("importCard");
+      const bodyEl = document.getElementById("importCardBody");
+      const toggleBtn = document.getElementById("btnToggleImport");
+      const toggleLabel = document.getElementById("importToggleLabel");
+
+      cardEl.classList.toggle("is-collapsed", state.importCollapsed);
+      bodyEl.hidden = state.importCollapsed;
+      toggleBtn.setAttribute("aria-expanded", String(!state.importCollapsed));
+      toggleLabel.textContent = state.importCollapsed ? "展開" : "收合";
+    }
+
+    async function handleFilesUpload(fileList) {
+      const files = Array.from(fileList);
+      if (files.length === 0) return;
+
+      let matchedDataCount = 0;
+      let matchedPdfCount = 0;
+      const newlyLoadedStations = [];
+      const multiStationSummaries = [];
+      const updatedTafStationsInBatch = new Set();
+
+      for (const file of files) {
+        const name = file.name.trim();
+        const metarMatch = name.match(/report[_-]([A-Za-z]{4})\.csv$/i);
+        const isTxt = /\.txt$/i.test(name);
+        const isPdf = /\.pdf$/i.test(name);
+
+        if (isPdf) {
+          const parsedReport = await parseTyphoonWarningPdf(file);
+          if (!parsedReport) {
+            showToast(`PDF 檔案 ${name} 未解析到颱風警報階段表格，請確認檔案格式。`, "warn");
+            continue;
+          }
+          state.warningReport = parsedReport;
+          setWarningPdfFile(file);
+          matchedPdfCount++;
+        } else if (metarMatch) {
+          const icao = metarMatch[1].toUpperCase();
+          const content = await readFileAutoEncoding(file);
+          const rows = parseMetarCsv(content, icao);
+          if (rows.length === 0) {
+            showToast(`檔案 ${name} 未解析到有效 METAR 時間列，請確認格式。`, "warn");
+            continue;
+          }
+          const st = ensureStationSlot(icao);
+          st.metarFileName = name;
+          st.metarRows = rows;
+          recomputeStation(icao);
+          addDisplayedStationAndSort(icao);
+          newlyLoadedStations.push(icao);
+          matchedDataCount++;
+        } else if (isTxt) {
+          // 同時相容單站舊檔 (TAF_RCTP.txt) 與多站聯合檔 (report.txt / TAF_RCXX.txt / TAF_ALL.txt)
+          const tafCodeMatch = name.match(/taf[_-]([A-Za-z]{4})(?:[^A-Za-z0-9].*)?\.txt$/i);
+          const rawCode = tafCodeMatch ? tafCodeMatch[1].toUpperCase() : null;
+          const isWildcardCode = !rawCode || /^(RCXX|XXXX|ALL|MULT)$/i.test(rawCode);
+          const fallbackStation = isWildcardCode ? null : rawCode;
+
+          const content = await readFileAutoEncoding(file);
+          const groupedRawText = splitRawTafTextByStation(content, fallbackStation);
+          const stationCodes = Object.keys(groupedRawText);
+
+          if (stationCodes.length === 0) {
+            showToast(`檔案 ${name} 未偵測到有效 TAF 報文，請確認格式。`, "warn");
+            continue;
+          }
+
+          for (const icao of stationCodes) {
+            const st = ensureStationSlot(icao);
+            if (!updatedTafStationsInBatch.has(icao)) {
+              st.tafFileName = name;
+              st.tafRawText = groupedRawText[icao];
+              updatedTafStationsInBatch.add(icao);
+            } else {
+              st.tafFileName = `${st.tafFileName}, ${name}`;
+              st.tafRawText = `${st.tafRawText}\n\n${groupedRawText[icao]}`;
+            }
+            recomputeStation(icao);
+            addDisplayedStationAndSort(icao);
+            newlyLoadedStations.push(icao);
+          }
+
+          if (stationCodes.length > 1) {
+            const sortedCodes = getSortedStationList(stationCodes);
+            multiStationSummaries.push(`${name} 已自動拆分為 ${sortedCodes.join("、")}（共 ${sortedCodes.length} 站）`);
+          }
+          matchedDataCount++;
+        } else {
+          showToast(`略過未識別檔名：${name}（請使用 report_XXXX.csv、TAF_XXXX.txt、多站 report.txt / TAF_RCXX.txt 或颱風警報統計表 .pdf）`, "warn");
+        }
+      }
+
+      if (matchedDataCount > 0) {
+        const currentSt = state.stations[state.activeStation];
+        if (!currentSt || (currentSt.metarRows.length === 0 && currentSt.tafList.length === 0)) {
+          const sortedNewly = getSortedStationList(newlyLoadedStations);
+          const firstReady = sortedNewly.find(code => {
+            const s = state.stations[code];
+            return s && (s.metarRows.length > 0 || s.tafList.length > 0);
+          }) || state.displayedStations.find(code => {
+            const s = state.stations[code];
+            return s && (s.metarRows.length > 0 || s.tafList.length > 0);
+          });
+          if (firstReady) {
+            state.activeStation = firstReady;
+          }
+        }
+        state.hiddenTafIds.clear();
+        state.activeRawTafId = null;
+        state.showObserved = true;
+        document.getElementById("chkShowObserved").checked = true;
+      }
+
+      if (matchedDataCount > 0 || matchedPdfCount > 0) {
+        renderAll();
+        if (multiStationSummaries.length > 0) {
+          showToast(multiStationSummaries.join("；"), "success");
+        } else if (matchedDataCount > 0 && matchedPdfCount > 0) {
+          showToast(`成功匯入 ${matchedDataCount} 個觀測/預報檔與颱風警報統計表！`, "success");
+        } else if (matchedPdfCount > 0) {
+          const tyLabel = state.warningReport.typhoonName ? ` (${state.warningReport.typhoonName})` : "";
+          showToast(`已載入颱風警報統計表${tyLabel}（已統一以資料時間對齊），可點擊左側 W00/W06/W12 標記紅框！`, "success");
+        } else {
+          showToast(`成功匯入並解析 ${matchedDataCount} 個檔案！`, "success");
+        }
+      }
+    }
+
+    // ==========================================================================
+    // 互動 SVG 圖表繪製引擎 (800 x 400 比例)
+    // ==========================================================================
+
+    const CHART_GEOM = {
+      width: 800,
+      height: 400,
+      marginLeft: 58,
+      marginRight: 54,
+      marginTop: 38,
+      marginBottom: 84
+    };
+
+    function computeSpeedYAxisMax(timelineRows, visibleSeries) {
+      let maxVal = 30;
+      if (state.showObserved) {
+        for (const tRow of timelineRows) {
+          if (!tRow.isObs || !tRow.obsRow) continue;
+          const v = getMetarDisplayWind(tRow.obsRow);
+          if (v > maxVal) maxVal = v;
+        }
+      }
+      for (const s of visibleSeries) {
+        for (let i = 0; i < s.points.length; i++) {
+          if (!timelineRows[i] || !timelineRows[i].isObs) continue;
+          const p = s.points[i];
+          if (p && p.maxSpd > maxVal) maxVal = p.maxSpd;
+        }
+      }
+      const step = maxVal > 80 ? 20 : 10;
+      return Math.ceil((maxVal + 3) / step) * step;
+    }
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function renderComparisonSvg(svgEl, stationCode, timelineRows, visibleSeries, chartType) {
+      svgEl.innerHTML = "";
+      if (!timelineRows || timelineRows.length === 0) return;
+
+      const { width, height, marginLeft, marginRight, marginTop, marginBottom } = CHART_GEOM;
+      const plotW = width - marginLeft - marginRight;
+      const plotH = height - marginTop - marginBottom;
+
+      const minTime = timelineRows[0].localMs;
+      const maxTime = timelineRows[timelineRows.length - 1].localMs;
+      const timeSpan = Math.max(maxTime - minTime, 1);
+
+      const yMin = chartType === "speed" ? 0 : state.dirStartDeg;
+      const yMax = chartType === "speed" ? computeSpeedYAxisMax(timelineRows, visibleSeries) : state.dirStartDeg + 360;
+      const yStep = chartType === "speed" ? (yMax > 80 ? 20 : 10) : 45;
+
+      const mapX = (ms) => marginLeft + ((ms - minTime) / timeSpan) * plotW;
+      const mapY = (val) => marginTop + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+
+      svgEl.appendChild(createSvgEl("rect", {
+        x: 0, y: 0, width, height, fill: "#ffffff"
+      }));
+
+      const titleText = chartType === "speed"
+        ? `${stationCode}實際/預報最大風速`
+        : `${stationCode}實際/預報最大風之風向`;
+
+      const titleEl = createSvgEl("text", {
+        x: marginLeft + plotW / 2,
+        y: 23,
+        "text-anchor": "middle",
+        "font-size": "15.5",
+        "font-weight": "700",
+        fill: "#0f172a"
+      });
+      titleEl.textContent = titleText;
+      svgEl.appendChild(titleEl);
+
+      for (let yVal = yMin; yVal <= yMax; yVal += yStep) {
+        const yPos = mapY(yVal);
+        svgEl.appendChild(createSvgEl("line", {
+          x1: marginLeft,
+          y1: yPos,
+          x2: marginLeft + plotW,
+          y2: yPos,
+          stroke: yVal === yMin ? "#94a3b8" : "#e2e8f0",
+          "stroke-width": yVal === yMin ? "1.2" : "1"
+        }));
+
+        const yLabel = createSvgEl("text", {
+          x: marginLeft - 8,
+          y: yPos + 3.5,
+          "text-anchor": "end",
+          "font-size": "10.5",
+          fill: "#475569"
+        });
+        yLabel.textContent = chartType === "speed" ? String(yVal) : formatWindDirTick(yVal, state.dirStartDeg);
+        svgEl.appendChild(yLabel);
+
+        svgEl.appendChild(createSvgEl("line", {
+          x1: marginLeft + plotW,
+          y1: yPos,
+          x2: marginLeft + plotW + 4,
+          y2: yPos,
+          stroke: "#64748b",
+          "stroke-width": "1"
+        }));
+
+        const rightLabel = createSvgEl("text", {
+          x: marginLeft + plotW + 8,
+          y: yPos + 3.5,
+          "text-anchor": "start",
+          "font-size": "10.5",
+          "font-weight": chartType === "dir" ? "600" : "400",
+          fill: chartType === "dir" ? "#1e293b" : "#475569"
+        });
+        rightLabel.textContent = chartType === "speed"
+          ? String(yVal)
+          : getCompassDirectionLabel(yVal);
+        svgEl.appendChild(rightLabel);
+      }
+
+      const sixHoursMs = 6 * 3600 * 1000;
+      for (let t = minTime; t <= maxTime + 1000; t += sixHoursMs) {
+        const xPos = mapX(t);
+        svgEl.appendChild(createSvgEl("line", {
+          x1: xPos,
+          y1: marginTop,
+          x2: xPos,
+          y2: marginTop + plotH,
+          stroke: "#f1f5f9",
+          "stroke-width": "1"
+        }));
+
+        svgEl.appendChild(createSvgEl("line", {
+          x1: xPos,
+          y1: marginTop + plotH,
+          x2: xPos,
+          y2: marginTop + plotH + 4,
+          stroke: "#64748b",
+          "stroke-width": "1.1"
+        }));
+
+        const tickStr = formatLocalTime(t).axisLabel;
+        const xLabel = createSvgEl("text", {
+          x: xPos,
+          y: marginTop + plotH + 12,
+          "text-anchor": "end",
+          "font-size": "10",
+          fill: "#475569",
+          transform: `rotate(-45 ${xPos} ${marginTop + plotH + 12})`
+        });
+        xLabel.textContent = tickStr;
+        svgEl.appendChild(xLabel);
+      }
+
+      svgEl.appendChild(createSvgEl("rect", {
+        x: marginLeft,
+        y: marginTop,
+        width: plotW,
+        height: plotH,
+        fill: "none",
+        stroke: "#94a3b8",
+        "stroke-width": "1.2"
+      }));
+
+      const warningBoxes = getActiveWarningBoxesForStation(stationCode, minTime, maxTime);
+      for (const wb of warningBoxes) {
+        const x1 = mapX(wb.startLocalMs);
+        const x2 = mapX(wb.endLocalMs);
+        const boxW = Math.max(x2 - x1, 2);
+
+        svgEl.appendChild(createSvgEl("rect", {
+          x: x1.toFixed(1),
+          y: marginTop,
+          width: boxW.toFixed(1),
+          height: plotH,
+          fill: "none",
+          stroke: "#dc2626",
+          "stroke-width": "1.8"
+        }));
+
+        const labelEl = createSvgEl("text", {
+          x: (x1 + 4).toFixed(1),
+          y: marginTop + 12,
+          "text-anchor": "start",
+          "font-size": "10.5",
+          "font-weight": "700",
+          fill: "#dc2626"
+        });
+        labelEl.textContent = wb.stage;
+        svgEl.appendChild(labelEl);
+      }
+
+      const yAxisCaption = chartType === "speed" ? "最大風速 (KT)" : "風向 (°)";
+      const yTitleEl = createSvgEl("text", {
+        x: 16,
+        y: marginTop + plotH / 2,
+        "text-anchor": "middle",
+        "font-size": "11.5",
+        "font-weight": "700",
+        fill: "#334155",
+        transform: `rotate(-90 16 ${marginTop + plotH / 2})`
+      });
+      yTitleEl.textContent = yAxisCaption;
+      svgEl.appendChild(yTitleEl);
+
+      const xTitleEl = createSvgEl("text", {
+        x: marginLeft + plotW / 2,
+        y: height - 8,
+        "text-anchor": "middle",
+        "font-size": "11.5",
+        "font-weight": "700",
+        fill: "#334155"
+      });
+      xTitleEl.textContent = "Local Time";
+      svgEl.appendChild(xTitleEl);
+
+      const drawOrderSeries = [...visibleSeries].reverse();
+      for (const series of drawOrderSeries) {
+        const color = series.taf.color;
+        let pathD = "";
+        let prevObsMs = null;
+        const circles = [];
+
+        for (let i = 0; i < timelineRows.length; i++) {
+          const tRow = timelineRows[i];
+          if (!tRow.isObs) continue;
+
+          const curMs = tRow.localMs;
+          const pt = series.points[i];
+          if (!pt) {
+            prevObsMs = curMs;
+            continue;
+          }
+          const val = chartType === "speed" ? pt.maxSpd : mapWindDirValue(pt.maxDir, state.dirStartDeg);
+          if (val === null || val === undefined || Number.isNaN(val)) {
+            prevObsMs = curMs;
+            continue;
+          }
+
+          const cx = mapX(curMs);
+          const cy = mapY(val);
+          const isGap = prevObsMs !== null && (curMs - prevObsMs) > MAX_CONTINUOUS_OBS_GAP_MS;
+
+          pathD += (pathD === "" || isGap)
+            ? ` M ${cx.toFixed(1)} ${cy.toFixed(1)}`
+            : ` L ${cx.toFixed(1)} ${cy.toFixed(1)}`;
+          prevObsMs = curMs;
+          circles.push({ cx, cy });
+        }
+
+        if (pathD) {
+          svgEl.appendChild(createSvgEl("path", {
+            d: pathD.trim(),
+            fill: "none",
+            stroke: color,
+            "stroke-width": "1.8",
+            "stroke-linejoin": "round",
+            "stroke-linecap": "round"
+          }));
+
+          for (const c of circles) {
+            svgEl.appendChild(createSvgEl("circle", {
+              cx: c.cx.toFixed(1),
+              cy: c.cy.toFixed(1),
+              r: "2.5",
+              fill: color
+            }));
+          }
+        }
+      }
+
+      if (state.showObserved) {
+        let metarPathD = "";
+        let prevObsMs = null;
+        const diamonds = [];
+        for (let i = 0; i < timelineRows.length; i++) {
+          const tRow = timelineRows[i];
+          if (!tRow.isObs || !tRow.obsRow) continue;
+
+          const r = tRow.obsRow;
+          const val = chartType === "speed" ? getMetarDisplayWind(r) : mapWindDirValue(r.windDirNum, state.dirStartDeg);
+          const curMs = tRow.localMs;
+          const cx = mapX(curMs);
+          const cy = mapY(val);
+          const isGap = prevObsMs !== null && (curMs - prevObsMs) > MAX_CONTINUOUS_OBS_GAP_MS;
+
+          metarPathD += (metarPathD === "" || isGap)
+            ? ` M ${cx.toFixed(1)} ${cy.toFixed(1)}`
+            : ` L ${cx.toFixed(1)} ${cy.toFixed(1)}`;
+          prevObsMs = curMs;
+          diamonds.push({ cx, cy });
+        }
+
+        if (metarPathD) {
+          svgEl.appendChild(createSvgEl("path", {
+            d: metarPathD.trim(),
+            fill: "none",
+            stroke: "#000000",
+            "stroke-width": "2",
+            "stroke-linejoin": "round",
+            "stroke-linecap": "round"
+          }));
+
+          const dSize = 3.8;
+          for (const d of diamonds) {
+            const pts = `${d.cx.toFixed(1)},${(d.cy - dSize).toFixed(1)} ${(d.cx + dSize).toFixed(1)},${d.cy.toFixed(1)} ${d.cx.toFixed(1)},${(d.cy + dSize).toFixed(1)} ${(d.cx - dSize).toFixed(1)},${d.cy.toFixed(1)}`;
+            svgEl.appendChild(createSvgEl("polygon", {
+              points: pts,
+              fill: "#000000"
+            }));
+          }
+        }
+      }
+
+      const crosshairGroup = createSvgEl("g", {
+        class: "crosshair-layer",
+        style: "display:none;"
+      });
+      const vLine = createSvgEl("line", {
+        x1: 0, y1: marginTop, x2: 0, y2: marginTop + plotH,
+        stroke: "#0284c7",
+        "stroke-width": "1.2",
+        "stroke-dasharray": "4 3"
+      });
+      const focusRing = createSvgEl("circle", {
+        cx: 0, cy: 0, r: "5.5",
+        fill: "rgba(2, 132, 199, 0.2)",
+        stroke: "#0284c7",
+        "stroke-width": "2"
+      });
+      crosshairGroup.appendChild(vLine);
+      crosshairGroup.appendChild(focusRing);
+      svgEl.appendChild(crosshairGroup);
+
+      const overlay = createSvgEl("rect", {
+        x: marginLeft,
+        y: marginTop,
+        width: plotW,
+        height: plotH,
+        fill: "transparent",
+        style: "cursor: crosshair;"
+      });
+
+      const handlePointerMove = (clientX, clientY) => {
+        const rect = svgEl.getBoundingClientRect();
+        const scaleX = width / rect.width;
+        const svgX = (clientX - rect.left) * scaleX;
+        const clampedX = Math.max(marginLeft, Math.min(marginLeft + plotW, svgX));
+        const targetMs = minTime + ((clampedX - marginLeft) / plotW) * timeSpan;
+
+        let nearestIdx = 0;
+        let bestDiff = Math.abs(timelineRows[0].localMs - targetMs);
+        for (let i = 1; i < timelineRows.length; i++) {
+          const diff = Math.abs(timelineRows[i].localMs - targetMs);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            nearestIdx = i;
+          }
+        }
+
+        updateCrosshairAndTooltip(nearestIdx, clientX, clientY, stationCode, timelineRows, visibleSeries);
+      };
+
+      overlay.addEventListener("mousemove", (e) => handlePointerMove(e.clientX, e.clientY));
+      overlay.addEventListener("touchmove", (e) => {
+        if (e.touches && e.touches[0]) {
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      overlay.addEventListener("mouseleave", hideCrosshairAndTooltip);
+      overlay.addEventListener("touchend", hideCrosshairAndTooltip);
+
+      svgEl.appendChild(overlay);
+    }
+
+    function updateCrosshairAndTooltip(idx, clientX, clientY, stationCode, timelineRows, visibleSeries) {
+      const tRow = timelineRows[idx];
+      if (!tRow) return;
+
+      const { width, marginLeft, marginRight, marginTop, marginBottom } = CHART_GEOM;
+      const plotW = width - marginLeft - marginRight;
+      const plotH = CHART_GEOM.height - marginTop - marginBottom;
+      const minTime = timelineRows[0].localMs;
+      const maxTime = timelineRows[timelineRows.length - 1].localMs;
+      const timeSpan = Math.max(maxTime - minTime, 1);
+      const xPos = marginLeft + ((tRow.localMs - minTime) / timeSpan) * plotW;
+
+      const hasObs = Boolean(tRow.isObs && tRow.obsRow);
+      const obsRow = tRow.obsRow;
+
+      const speedSvg = document.getElementById("svgSpeedChart");
+      const speedCh = speedSvg.querySelector(".crosshair-layer");
+      if (speedCh) {
+        const yMaxSpeed = computeSpeedYAxisMax(timelineRows, visibleSeries);
+        speedCh.style.display = "inline";
+        speedCh.querySelector("line").setAttribute("x1", xPos);
+        speedCh.querySelector("line").setAttribute("x2", xPos);
+        const ring = speedCh.querySelector("circle");
+        if (state.showObserved && hasObs) {
+          const speedVal = getMetarDisplayWind(obsRow);
+          const yPosSpeed = marginTop + plotH - (speedVal / yMaxSpeed) * plotH;
+          ring.setAttribute("cx", xPos);
+          ring.setAttribute("cy", yPosSpeed);
+          ring.style.display = "inline";
+        } else {
+          ring.style.display = "none";
+        }
+      }
+
+      const dirSvg = document.getElementById("svgDirChart");
+      const dirCh = dirSvg.querySelector(".crosshair-layer");
+      if (dirCh) {
+        dirCh.style.display = "inline";
+        dirCh.querySelector("line").setAttribute("x1", xPos);
+        dirCh.querySelector("line").setAttribute("x2", xPos);
+        const ring = dirCh.querySelector("circle");
+        if (state.showObserved && hasObs) {
+          const mappedDir = mapWindDirValue(obsRow.windDirNum, state.dirStartDeg);
+          const yPosDir = marginTop + plotH - ((mappedDir - state.dirStartDeg) / 360) * plotH;
+          ring.setAttribute("cx", xPos);
+          ring.setAttribute("cy", yPosDir);
+          ring.style.display = "inline";
+        } else {
+          ring.style.display = "none";
+        }
+      }
+
+      const tooltip = document.getElementById("chartTooltip");
+      const meta = hasObs ? obsRow : tRow.syntheticMeta;
+      const obsLabel = getObservedChartLabel();
+
+      let html = `
+        <div class="tooltip-header">
+          <span class="tooltip-local">${stationCode} · ${meta.localShort}</span>
+          <span class="tooltip-utc">${meta.ddhhmm}Z</span>
+        </div>
+      `;
+
+      if (state.showObserved) {
+        if (hasObs) {
+          const metarWindVal = getMetarDisplayWind(obsRow);
+          const metarDirStr = obsRow.isVrb ? "VRB (0°)" : `${String(obsRow.windDirNum).padStart(3, "0")}°`;
+          const gustNote = obsRow.rawMaxWind > obsRow.windSpd ? ` (平均 ${obsRow.windSpd} / 最大風 ${obsRow.rawMaxWind})` : "";
+          html += `
+            <div class="tooltip-row">
+              <span class="tooltip-series">
+                <span class="tooltip-dot" style="background:#ffffff; border:2px solid #000;"></span>
+                <strong>${obsLabel}</strong>
+              </span>
+              <span class="tooltip-val">${metarWindVal} KT / ${metarDirStr}</span>
+            </div>
+          `;
+          if (gustNote) {
+            html += `<div style="font-size:10.5px; color:#94a3b8; text-align:right; margin-bottom:4px;">${gustNote}</div>`;
+          }
+        } else {
+          html += `<div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">（非觀測時段，不繪製 METAR 與 TAF）</div>`;
+        }
+      }
+
+      if (hasObs) {
+        for (const s of visibleSeries) {
+          const pt = s.points[idx];
+          if (!pt) continue;
+          const dStr = pt.maxDirRaw === "VRB" ? "VRB (0°)" : `${String(pt.maxDir).padStart(3, "0")}°`;
+          html += `
+            <div class="tooltip-row">
+              <span class="tooltip-series">
+                <span class="tooltip-dot" style="background:${s.taf.color};"></span>
+                <span>${s.taf.label}</span>
+              </span>
+              <span class="tooltip-val">${pt.maxSpd} KT / ${dStr}</span>
+            </div>
+          `;
+        }
+      }
+
+      tooltip.innerHTML = html;
+      tooltip.style.display = "block";
+
+      const ttRect = tooltip.getBoundingClientRect();
+      let left = clientX + 16;
+      let top = clientY - 12;
+      if (left + ttRect.width > window.innerWidth - 12) {
+        left = clientX - ttRect.width - 16;
+      }
+      if (top + ttRect.height > window.innerHeight - 12) {
+        top = window.innerHeight - ttRect.height - 12;
+      }
+      if (top < 12) top = 12;
+
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
+
+    function hideCrosshairAndTooltip() {
+      document.getElementById("chartTooltip").style.display = "none";
+      document.querySelectorAll(".crosshair-layer").forEach(el => {
+        el.style.display = "none";
+      });
+    }
+
+    // ==========================================================================
+    // PNG 圖片匯出器
+    // ==========================================================================
+
+    function drawSingleChartOnCanvas(ctx, offsetY, chartW, chartH, stationCode, timelineRows, visibleSeries, chartType) {
+      const marginLeft = 58;
+      const marginRight = 54;
+      const marginTop = 36;
+      const marginBottom = 104;
+      const plotW = chartW - marginLeft - marginRight;
+      const plotH = chartH - marginTop - marginBottom;
+
+      const minTime = timelineRows[0].localMs;
+      const maxTime = timelineRows[timelineRows.length - 1].localMs;
+      const timeSpan = Math.max(maxTime - minTime, 1);
+
+      const yMin = chartType === "speed" ? 0 : state.dirStartDeg;
+      const yMax = chartType === "speed" ? computeSpeedYAxisMax(timelineRows, visibleSeries) : state.dirStartDeg + 360;
+      const yStep = chartType === "speed" ? (yMax > 80 ? 20 : 10) : 45;
+
+      const mapX = (ms) => marginLeft + ((ms - minTime) / timeSpan) * plotW;
+      const mapY = (val) => offsetY + marginTop + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 15px 'Microsoft JhengHei', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const titleText = chartType === "speed"
+        ? `${stationCode}實際/預報最大風速`
+        : `${stationCode}實際/預報最大風之風向`;
+      ctx.fillText(titleText, marginLeft + plotW / 2, offsetY + 18);
+
+      ctx.font = "10.5px 'Microsoft JhengHei', sans-serif";
+      for (let yVal = yMin; yVal <= yMax; yVal += yStep) {
+        const yPos = Math.round(mapY(yVal)) + 0.5;
+        ctx.strokeStyle = yVal === yMin ? "#94a3b8" : "#e2e8f0";
+        ctx.lineWidth = yVal === yMin ? 1.2 : 1;
+        ctx.beginPath();
+        ctx.moveTo(marginLeft, yPos);
+        ctx.lineTo(marginLeft + plotW, yPos);
+        ctx.stroke();
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#475569";
+        const yTickText = chartType === "speed" ? String(yVal) : formatWindDirTick(yVal, state.dirStartDeg);
+        ctx.fillText(yTickText, marginLeft - 7, yPos);
+
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(marginLeft + plotW, yPos);
+        ctx.lineTo(marginLeft + plotW + 4, yPos);
+        ctx.stroke();
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = chartType === "dir" ? "#1e293b" : "#475569";
+        const rightText = chartType === "speed"
+          ? String(yVal)
+          : getCompassDirectionLabel(yVal);
+        ctx.fillText(rightText, marginLeft + plotW + 8, yPos);
+      }
+
+      const sixHoursMs = 6 * 3600 * 1000;
+      ctx.font = "9.5px 'Microsoft JhengHei', sans-serif";
+      for (let t = minTime; t <= maxTime + 1000; t += sixHoursMs) {
+        const xPos = mapX(t);
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(xPos, offsetY + marginTop);
+        ctx.lineTo(xPos, offsetY + marginTop + plotH);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#64748b";
+        ctx.beginPath();
+        ctx.moveTo(xPos, offsetY + marginTop + plotH);
+        ctx.lineTo(xPos, offsetY + marginTop + plotH + 4);
+        ctx.stroke();
+
+        const tickStr = formatLocalTime(t).axisLabel;
+        ctx.save();
+        ctx.translate(xPos, offsetY + marginTop + plotH + 8);
+        ctx.rotate(-Math.PI / 4);
+        ctx.fillStyle = "#475569";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tickStr, 0, 0);
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(marginLeft, offsetY + marginTop, plotW, plotH);
+
+      const warningBoxes = getActiveWarningBoxesForStation(stationCode, minTime, maxTime);
+      for (const wb of warningBoxes) {
+        const x1 = mapX(wb.startLocalMs);
+        const x2 = mapX(wb.endLocalMs);
+        const boxW = Math.max(x2 - x1, 2);
+
+        ctx.save();
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(x1, offsetY + marginTop, boxW, plotH);
+
+        ctx.fillStyle = "#dc2626";
+        ctx.font = "bold 10.5px 'Microsoft JhengHei', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(wb.stage, x1 + 4, offsetY + marginTop + 4);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(15, offsetY + marginTop + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = "#334155";
+      ctx.font = "bold 11px 'Microsoft JhengHei', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(chartType === "speed" ? "最大風速 (KT)" : "風向 (°)", 0, 0);
+      ctx.restore();
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "bold 11px 'Microsoft JhengHei', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Local Time", marginLeft + plotW / 2, offsetY + marginTop + plotH + 56);
+
+      const drawOrderSeries = [...visibleSeries].reverse();
+      for (const s of drawOrderSeries) {
+        ctx.strokeStyle = s.taf.color;
+        ctx.fillStyle = s.taf.color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        let prevObsMs = null;
+        const pts = [];
+
+        for (let i = 0; i < timelineRows.length; i++) {
+          const tRow = timelineRows[i];
+          if (!tRow.isObs) continue;
+
+          const curMs = tRow.localMs;
+          const p = s.points[i];
+          if (!p) {
+            prevObsMs = curMs;
+            continue;
+          }
+          const val = chartType === "speed" ? p.maxSpd : mapWindDirValue(p.maxDir, state.dirStartDeg);
+          if (val === null || val === undefined || Number.isNaN(val)) {
+            prevObsMs = curMs;
+            continue;
+          }
+          const x = mapX(curMs);
+          const y = mapY(val);
+          const isGap = prevObsMs !== null && (curMs - prevObsMs) > MAX_CONTINUOUS_OBS_GAP_MS;
+
+          if (prevObsMs === null || isGap) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+          prevObsMs = curMs;
+          pts.push({ x, y });
+        }
+        ctx.stroke();
+
+        for (const pt of pts) {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (state.showObserved) {
+        ctx.strokeStyle = "#000000";
+        ctx.fillStyle = "#000000";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let prevObsMs = null;
+        const mPts = [];
+        for (let i = 0; i < timelineRows.length; i++) {
+          const tRow = timelineRows[i];
+          if (!tRow.isObs || !tRow.obsRow) continue;
+
+          const val = chartType === "speed" ? getMetarDisplayWind(tRow.obsRow) : mapWindDirValue(tRow.obsRow.windDirNum, state.dirStartDeg);
+          const curMs = tRow.localMs;
+          const x = mapX(curMs);
+          const y = mapY(val);
+          const isGap = prevObsMs !== null && (curMs - prevObsMs) > MAX_CONTINUOUS_OBS_GAP_MS;
+
+          if (prevObsMs === null || isGap) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+          prevObsMs = curMs;
+          mPts.push({ x, y });
+        }
+        ctx.stroke();
+
+        const dSize = 3.6;
+        for (const pt of mPts) {
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y - dSize);
+          ctx.lineTo(pt.x + dSize, pt.y);
+          ctx.lineTo(pt.x, pt.y + dSize);
+          ctx.lineTo(pt.x - dSize, pt.y);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      const legendItems = [];
+      if (state.showObserved) {
+        legendItems.push({ label: getObservedChartLabel(), color: "#000000", isMetar: true });
+      }
+      visibleSeries.forEach(s => {
+        legendItems.push({ label: s.taf.label, color: s.taf.color, isMetar: false });
+      });
+
+      if (legendItems.length === 0) return;
+
+      ctx.font = "10px 'Microsoft JhengHei', sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+
+      const itemWidths = legendItems.map(it => ctx.measureText(it.label).width + 22);
+      const totalLegendW = itemWidths.reduce((a, b) => a + b, 0);
+      let curX = totalLegendW <= plotW ? marginLeft + (plotW - totalLegendW) / 2 : marginLeft;
+      let curY = totalLegendW <= plotW ? offsetY + chartH - 16 : offsetY + chartH - 22;
+
+      legendItems.forEach((it, idx) => {
+        const w = itemWidths[idx];
+        if (curX + w > chartW - marginRight) {
+          curX = marginLeft;
+          curY += 13;
+        }
+        ctx.strokeStyle = it.color;
+        ctx.fillStyle = it.color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(curX, curY);
+        ctx.lineTo(curX + 12, curY);
+        ctx.stroke();
+
+        if (it.isMetar) {
+          ctx.beginPath();
+          ctx.moveTo(curX + 6, curY - 3);
+          ctx.lineTo(curX + 9, curY);
+          ctx.lineTo(curX + 6, curY + 3);
+          ctx.lineTo(curX + 3, curY);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(curX + 6, curY, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "#1e293b";
+        ctx.fillText(it.label, curX + 15, curY);
+        curX += w;
+      });
+    }
+
+    function exportChartsPng(mode = "combined") {
+      const icao = state.activeStation;
+      const st = state.stations[icao];
+      if (!st || st.timelineRows.length === 0) return;
+
+      const visibleSeries = st.evaluatedSeries.filter(s => !state.hiddenTafIds.has(s.taf.id));
+      const baseW = 800;
+      const baseH = 400;
+      const baseTotalH = mode === "combined" ? baseH * 2 : baseH;
+      const exportScale = 2;
+      const outW = baseW * exportScale;
+      const outH = baseTotalH * exportScale;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(exportScale, exportScale);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, baseW, baseTotalH);
+
+      if (mode === "combined") {
+        drawSingleChartOnCanvas(ctx, 0, baseW, baseH, icao, st.timelineRows, visibleSeries, "speed");
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(20, baseH + 0.5);
+        ctx.lineTo(baseW - 20, baseH + 0.5);
+        ctx.stroke();
+        drawSingleChartOnCanvas(ctx, baseH, baseW, baseH, icao, st.timelineRows, visibleSeries, "dir");
+      } else if (mode === "speed") {
+        drawSingleChartOnCanvas(ctx, 0, baseW, baseH, icao, st.timelineRows, visibleSeries, "speed");
+      } else {
+        drawSingleChartOnCanvas(ctx, 0, baseW, baseH, icao, st.timelineRows, visibleSeries, "dir");
+      }
+
+      const fileSuffix = mode === "combined"
+        ? "最大風速與風向比較圖"
+        : mode === "speed"
+          ? "實際預報最大風速圖"
+          : "實際預報最大風風向圖";
+
+      const link = document.createElement("a");
+      link.download = `${icao}_${fileSuffix}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast(`已匯出圖檔 (${outW}×${outH})：${icao}_${fileSuffix}.png`, "success");
+    }
+
+    // ==========================================================================
+    // 完整 STEP3 整合 Excel (.xlsx) 離線生成器
+    // ==========================================================================
+
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32Bytes(uint8Arr) {
+      let crc = 0xffffffff;
+      for (let i = 0; i < uint8Arr.length; i++) {
+        crc = CRC32_TABLE[(crc ^ uint8Arr[i]) & 0xff] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function createZipBlob(entries) {
+      const encoder = new TextEncoder();
+      const fileRecords = [];
+      let offset = 0;
+
+      const now = new Date();
+      const dosTime = ((now.getHours() & 0x1f) << 11) | ((now.getMinutes() & 0x3f) << 5) | ((now.getSeconds() >> 1) & 0x1f);
+      const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7f) << 9) | (((now.getMonth() + 1) & 0x0f) << 5) | (now.getDate() & 0x1f);
+
+      for (const entry of entries) {
+        const nameBytes = encoder.encode(entry.name);
+        const dataBytes = typeof entry.content === "string" ? encoder.encode(entry.content) : entry.content;
+        const crc = crc32Bytes(dataBytes);
+
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const dv = new DataView(localHeader.buffer);
+        dv.setUint32(0, 0x04034b50, true);
+        dv.setUint16(4, 20, true);
+        dv.setUint16(6, 0x0800, true);
+        dv.setUint16(8, 0, true);
+        dv.setUint16(10, dosTime, true);
+        dv.setUint16(12, dosDate, true);
+        dv.setUint32(14, crc, true);
+        dv.setUint32(18, dataBytes.length, true);
+        dv.setUint32(22, dataBytes.length, true);
+        dv.setUint16(26, nameBytes.length, true);
+        dv.setUint16(28, 0, true);
+        localHeader.set(nameBytes, 30);
+
+        fileRecords.push({
+          nameBytes,
+          dataBytes,
+          crc,
+          dosTime,
+          dosDate,
+          localHeader,
+          offset
+        });
+
+        offset += localHeader.length + dataBytes.length;
+      }
+
+      const centralDirParts = [];
+      let centralDirSize = 0;
+
+      for (const rec of fileRecords) {
+        const cdHeader = new Uint8Array(46 + rec.nameBytes.length);
+        const dv = new DataView(cdHeader.buffer);
+        dv.setUint32(0, 0x02014b50, true);
+        dv.setUint16(4, 20, true);
+        dv.setUint16(6, 20, true);
+        dv.setUint16(8, 0x0800, true);
+        dv.setUint16(10, 0, true);
+        dv.setUint16(12, rec.dosTime, true);
+        dv.setUint16(14, rec.dosDate, true);
+        dv.setUint32(16, rec.crc, true);
+        dv.setUint32(20, rec.dataBytes.length, true);
+        dv.setUint32(24, rec.dataBytes.length, true);
+        dv.setUint16(28, rec.nameBytes.length, true);
+        dv.setUint16(30, 0, true);
+        dv.setUint16(32, 0, true);
+        dv.setUint16(34, 0, true);
+        dv.setUint16(36, 0, true);
+        dv.setUint32(38, 0, true);
+        dv.setUint32(42, rec.offset, true);
+        cdHeader.set(rec.nameBytes, 46);
+
+        centralDirParts.push(cdHeader);
+        centralDirSize += cdHeader.length;
+      }
+
+      const eocd = new Uint8Array(22);
+      const eocdView = new DataView(eocd.buffer);
+      eocdView.setUint32(0, 0x06054b50, true);
+      eocdView.setUint16(4, 0, true);
+      eocdView.setUint16(6, 0, true);
+      eocdView.setUint16(8, fileRecords.length, true);
+      eocdView.setUint16(10, fileRecords.length, true);
+      eocdView.setUint32(12, centralDirSize, true);
+      eocdView.setUint32(16, offset, true);
+      eocdView.setUint16(20, 0, true);
+
+      const parts = [];
+      for (const rec of fileRecords) {
+        parts.push(rec.localHeader);
+        parts.push(rec.dataBytes);
+      }
+      for (const cd of centralDirParts) {
+        parts.push(cd);
+      }
+      parts.push(eocd);
+
+      return new Blob(parts, {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      });
+    }
+
+    function colIndexToLetter(colIdx1Based) {
+      let n = colIdx1Based;
+      let str = "";
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        str = String.fromCharCode(65 + rem) + str;
+        n = Math.floor((n - 1) / 26);
+      }
+      return str;
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+    }
+
+    function buildExcelLineChartXml({ title, yAxisTitle, yMax, yMajorUnit, lastRow, seriesConfigs }) {
+      const seriesXml = seriesConfigs.map((cfg, idx) => {
+        const hex = cfg.color.replace("#", "").toUpperCase();
+        const markerSymbol = cfg.isObserved ? "diamond" : "circle";
+        const markerSize = cfg.isObserved ? 6 : 5;
+        const lineWidthEmu = cfg.isObserved ? 22225 : 19050;
+        return `
+          <c:ser>
+            <c:idx val="${idx}"/>
+            <c:order val="${idx}"/>
+            <c:tx>
+              <c:v>${escapeXml(cfg.name)}</c:v>
+            </c:tx>
+            <c:spPr>
+              <a:ln w="${lineWidthEmu}" cap="flat" cmpd="sng" algn="ctr">
+                <a:solidFill><a:srgbClr val="${hex}"/></a:solidFill>
+                <a:prstDash val="solid"/>
+              </a:ln>
+            </c:spPr>
+            <c:marker>
+              <c:symbol val="${markerSymbol}"/>
+              <c:size val="${markerSize}"/>
+              <c:spPr>
+                <a:solidFill><a:srgbClr val="${hex}"/></a:solidFill>
+                <a:ln w="9525"><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill></a:ln>
+              </c:spPr>
+            </c:marker>
+            <c:cat>
+              <c:strRef>
+                <c:f>工作表1!$D$2:$D$${lastRow}</c:f>
+              </c:strRef>
+            </c:cat>
+            <c:val>
+              <c:numRef>
+                <c:f>工作表1!$${cfg.valCol}$2:$${cfg.valCol}$${lastRow}</c:f>
+              </c:numRef>
+            </c:val>
+            <c:smooth val="0"/>
+          </c:ser>`;
+      }).join("\n");
+
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+              xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+              xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:lang val="zh-TW"/>
+  <c:roundedCorners val="0"/>
+  <c:chart>
+    <c:title>
+      <c:tx>
+        <c:rich>
+          <a:bodyPr/>
+          <a:lstStyle/>
+          <a:p>
+            <a:pPr><a:defRPr sz="1400" b="1"><a:solidFill><a:srgbClr val="0F172A"/></a:solidFill></a:defRPr></a:pPr>
+            <a:r><a:rPr lang="zh-TW" sz="1400" b="1"/><a:t>${escapeXml(title)}</a:t></a:r>
+          </a:p>
+        </c:rich>
+      </c:tx>
+      <c:overlay val="0"/>
+    </c:title>
+    <c:autoTitleDeleted val="0"/>
+    <c:plotArea>
+      <c:layout/>
+      <c:lineChart>
+        <c:grouping val="standard"/>
+        <c:varyColors val="0"/>
+        ${seriesXml}
+        <c:marker val="1"/>
+        <c:axId val="1001"/>
+        <c:axId val="1002"/>
+      </c:lineChart>
+      <c:catAx>
+        <c:axId val="1001"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="b"/>
+        <c:title>
+          <c:tx>
+            <c:rich>
+              <a:bodyPr/>
+              <a:lstStyle/>
+              <a:p>
+                <a:pPr><a:defRPr sz="1000" b="1"/></a:pPr>
+                <a:r><a:rPr lang="en-US" sz="1000" b="1"/><a:t>Local Time</a:t></a:r>
+              </a:p>
+            </c:rich>
+          </c:tx>
+          <c:overlay val="0"/>
+        </c:title>
+        <c:majorTickMark val="out"/>
+        <c:minorTickMark val="none"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:txPr>
+          <a:bodyPr rot="-2700000" vert="horz"/>
+          <a:lstStyle/>
+          <a:p><a:pPr><a:defRPr sz="900"/></a:pPr></a:p>
+        </c:txPr>
+        <c:crossAx val="1002"/>
+        <c:crosses val="autoZero"/>
+        <c:auto val="1"/>
+        <c:lblAlgn val="ctr"/>
+        <c:lblOffset val="100"/>
+        <c:tickLblSkip val="6"/>
+        <c:tickMarkSkip val="6"/>
+      </c:catAx>
+      <c:valAx>
+        <c:axId val="1002"/>
+        <c:scaling>
+          <c:orientation val="minMax"/>
+          <c:min val="0"/>
+          ${yMax !== null ? `<c:max val="${yMax}"/>` : ""}
+        </c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="l"/>
+        <c:majorGridlines>
+          <c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="E2E8F0"/></a:solidFill></a:ln></c:spPr>
+        </c:majorGridlines>
+        <c:title>
+          <c:tx>
+            <c:rich>
+              <a:bodyPr rot="-5400000" vert="horz"/>
+              <a:lstStyle/>
+              <a:p>
+                <a:pPr><a:defRPr sz="1000" b="1"/></a:pPr>
+                <a:r><a:rPr lang="zh-TW" sz="1000" b="1"/><a:t>${escapeXml(yAxisTitle)}</a:t></a:r>
+              </a:p>
+            </c:rich>
+          </c:tx>
+          <c:overlay val="0"/>
+        </c:title>
+        <c:majorTickMark val="out"/>
+        <c:minorTickMark val="none"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="1001"/>
+        <c:crosses val="autoZero"/>
+        <c:crossBetween val="between"/>
+        ${yMajorUnit !== null ? `<c:majorUnit val="${yMajorUnit}"/>` : ""}
+      </c:valAx>
+    </c:plotArea>
+    <c:legend>
+      <c:legendPos val="b"/>
+      <c:overlay val="0"/>
+    </c:legend>
+    <c:plotVisOnly val="1"/>
+    <c:dispBlanksAs val="gap"/>
+  </c:chart>
+</c:chartSpace>`;
+    }
+
+    function buildStep3ExcelBlob(icao) {
+      const st = state.stations[icao];
+      if (!st || st.timelineRows.length === 0) return null;
+
+      const totalRows = st.timelineRows.length;
+      const lastExcelRow = totalRows + 1;
+      const obsLabel = getObservedChartLabel();
+
+      const headers = [
+        "報文時間(年月)",
+        "報文時間(日時分)",
+        "UTC",
+        "LOCAL TIME",
+        "風向",
+        "風速",
+        "最大風(G)",
+        "陣風(H)",
+        "最大風(I)"
+      ];
+
+      st.evaluatedSeries.forEach(s => {
+        headers.push(`${s.taf.label}_最大風向`);
+        headers.push(`${s.taf.label}_最大風速`);
+      });
+
+      const colsXml = headers.map((_, idx) => {
+        const cNum = idx + 1;
+        let width = 13;
+        if (cNum === 3) width = 16;
+        else if (cNum === 4) width = 15;
+        else if (cNum >= 10) width = 18;
+        return `<col min="${cNum}" max="${cNum}" width="${width}" customWidth="1"/>`;
+      }).join("");
+
+      let sheet1RowsXml = `<row r="1" ht="24" customHeight="1">`;
+      headers.forEach((h, idx) => {
+        const ref = `${colIndexToLetter(idx + 1)}1`;
+        const styleId = idx < 9 ? 1 : 2;
+        sheet1RowsXml += `<c r="${ref}" s="${styleId}" t="inlineStr"><is><t>${escapeXml(h)}</t></is></c>`;
+      });
+      sheet1RowsXml += `</row>`;
+
+      st.timelineRows.forEach((tRow, rIdx) => {
+        const excelRow = rIdx + 2;
+        sheet1RowsXml += `<row r="${excelRow}" ht="19" customHeight="1">`;
+
+        const meta = (tRow.isObs && tRow.obsRow) ? tRow.obsRow : tRow.syntheticMeta;
+        sheet1RowsXml += `<c r="A${excelRow}" s="3" t="inlineStr"><is><t>${escapeXml(meta.yyyymm)}</t></is></c>`;
+        sheet1RowsXml += `<c r="B${excelRow}" s="3" t="inlineStr"><is><t>${escapeXml(meta.ddhhmm)}</t></is></c>`;
+        sheet1RowsXml += `<c r="C${excelRow}" s="3" t="inlineStr"><is><t>${escapeXml(meta.utcStr)}</t></is></c>`;
+        sheet1RowsXml += `<c r="D${excelRow}" s="5" t="inlineStr"><is><t>${escapeXml(meta.localShort)}</t></is></c>`;
+
+        if (tRow.isObs && tRow.obsRow) {
+          const row = tRow.obsRow;
+          sheet1RowsXml += `<c r="E${excelRow}" s="3"><v>${row.windDirNum}</v></c>`;
+          sheet1RowsXml += `<c r="F${excelRow}" s="3"><v>${row.windSpd}</v></c>`;
+          sheet1RowsXml += `<c r="G${excelRow}" s="3"><v>${row.rawMaxWind}</v></c>`;
+          const hStyle = row.gustFlag === "G" ? 4 : 3;
+          sheet1RowsXml += `<c r="H${excelRow}" s="${hStyle}" t="inlineStr"><is><t>${escapeXml(row.gustFlag)}</t></is></c>`;
+          sheet1RowsXml += `<c r="I${excelRow}" s="5"><f>IF((G${excelRow}-F${excelRow})&gt;=10,G${excelRow},F${excelRow})</f><v>${row.formulaMaxWind}</v></c>`;
+        } else {
+          sheet1RowsXml += `<c r="E${excelRow}" s="3"/>`;
+          sheet1RowsXml += `<c r="F${excelRow}" s="3"/>`;
+          sheet1RowsXml += `<c r="G${excelRow}" s="3"/>`;
+          sheet1RowsXml += `<c r="H${excelRow}" s="3"/>`;
+          sheet1RowsXml += `<c r="I${excelRow}" s="5"/>`;
+        }
+
+        st.evaluatedSeries.forEach((s, sIdx) => {
+          const dirCol = colIndexToLetter(10 + sIdx * 2);
+          const spdCol = colIndexToLetter(11 + sIdx * 2);
+          const pt = tRow.isObs ? s.points[rIdx] : null;
+          if (pt) {
+            sheet1RowsXml += `<c r="${dirCol}${excelRow}" s="3"><v>${pt.maxDir}</v></c>`;
+            sheet1RowsXml += `<c r="${spdCol}${excelRow}" s="3"><v>${pt.maxSpd}</v></c>`;
+          } else {
+            sheet1RowsXml += `<c r="${dirCol}${excelRow}" s="3"/>`;
+            sheet1RowsXml += `<c r="${spdCol}${excelRow}" s="3"/>`;
+          }
+        });
+
+        sheet1RowsXml += `</row>`;
+      });
+
+      const sheet1Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+           xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetViews>
+    <sheetView workbookViewId="0">
+      <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <sheetFormatPr defaultRowHeight="19"/>
+  <cols>${colsXml}</cols>
+  <sheetData>${sheet1RowsXml}</sheetData>
+</worksheet>`;
+
+      const speedSeriesConfigs = [];
+      const dirSeriesConfigs = [];
+
+      if (state.showObserved) {
+        const obsSpeedCol = state.windMode === "colI" ? "I" : "G";
+        speedSeriesConfigs.push({
+          name: obsLabel,
+          valCol: obsSpeedCol,
+          color: "#000000",
+          isObserved: true
+        });
+        dirSeriesConfigs.push({
+          name: obsLabel,
+          valCol: "E",
+          color: "#000000",
+          isObserved: true
+        });
+      }
+
+      st.evaluatedSeries.forEach((s, sIdx) => {
+        if (state.hiddenTafIds.has(s.taf.id)) return;
+        const dirCol = colIndexToLetter(10 + sIdx * 2);
+        const spdCol = colIndexToLetter(11 + sIdx * 2);
+        speedSeriesConfigs.push({
+          name: s.taf.label,
+          valCol: spdCol,
+          color: s.taf.color,
+          isObserved: false
+        });
+        dirSeriesConfigs.push({
+          name: s.taf.label,
+          valCol: dirCol,
+          color: s.taf.color,
+          isObserved: false
+        });
+      });
+
+      const visibleSeries = st.evaluatedSeries.filter(s => !state.hiddenTafIds.has(s.taf.id));
+      const speedYMax = computeSpeedYAxisMax(st.timelineRows, visibleSeries);
+      const speedYStep = speedYMax > 80 ? 20 : 10;
+
+      const chart1Xml = buildExcelLineChartXml({
+        title: `${icao}實際/預報最大風速`,
+        yAxisTitle: "最大風速 (KT)",
+        yMax: speedYMax,
+        yMajorUnit: speedYStep,
+        lastRow: lastExcelRow,
+        seriesConfigs: speedSeriesConfigs
+      });
+
+      const chart2Xml = buildExcelLineChartXml({
+        title: `${icao}實際/預報最大風之風向`,
+        yAxisTitle: "風向 (°)",
+        yMax: 360,
+        yMajorUnit: 45,
+        lastRow: lastExcelRow,
+        seriesConfigs: dirSeriesConfigs
+      });
+
+      const sheet2Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+           xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetViews>
+    <sheetView tabSelected="1" workbookViewId="0"/>
+  </sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  <sheetData/>
+  <drawing r:id="rId1"/>
+</worksheet>`;
+
+      const sheet2RelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+</Relationships>`;
+
+      const drawing1Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+          xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+          xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <xdr:oneCellAnchor>
+    <xdr:from><xdr:col>0</xdr:col><xdr:colOff>190500</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>152400</xdr:rowOff></xdr:from>
+    <xdr:ext cx="7620000" cy="3810000"/>
+    <xdr:graphicFrame macro="">
+      <xdr:nvGraphicFramePr>
+        <xdr:cNvPr id="2" name="最大風速比較圖"/>
+        <xdr:cNvGraphicFramePr/>
+      </xdr:nvGraphicFramePr>
+      <xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>
+      <a:graphic>
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+          <c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId1"/>
+        </a:graphicData>
+      </a:graphic>
+    </xdr:graphicFrame>
+    <xdr:clientData/>
+  </xdr:oneCellAnchor>
+  <xdr:oneCellAnchor>
+    <xdr:from><xdr:col>0</xdr:col><xdr:colOff>190500</xdr:colOff><xdr:row>22</xdr:row><xdr:rowOff>152400</xdr:rowOff></xdr:from>
+    <xdr:ext cx="7620000" cy="3810000"/>
+    <xdr:graphicFrame macro="">
+      <xdr:nvGraphicFramePr>
+        <xdr:cNvPr id="3" name="最大風向比較圖"/>
+        <xdr:cNvGraphicFramePr/>
+      </xdr:nvGraphicFramePr>
+      <xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>
+      <a:graphic>
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+          <c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId2"/>
+        </a:graphicData>
+      </a:graphic>
+    </xdr:graphicFrame>
+    <xdr:clientData/>
+  </xdr:oneCellAnchor>
+</xdr:wsDr>`;
+
+      const drawing1RelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart2.xml"/>
+</Relationships>`;
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="4">
+    <font><sz val="11"/><name val="Microsoft JhengHei"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Microsoft JhengHei"/></font>
+    <font><b/><sz val="11"/><color rgb="FF0F172A"/><name val="Microsoft JhengHei"/></font>
+    <font><b/><sz val="11"/><color rgb="FF92400E"/><name val="Microsoft JhengHei"/></font>
+  </fonts>
+  <fills count="5">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1E293B"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="6">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+      const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+          xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="工作表1" sheetId="1" r:id="rId1"/>
+    <sheet name="最大風速圖表" sheetId="2" r:id="rId2"/>
+  </sheets>
+</workbook>`;
+
+      const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>
+  <Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>
+  <Override PartName="/xl/charts/chart2.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>
+</Types>`;
+
+      return createZipBlob([
+        { name: "[Content_Types].xml", content: contentTypesXml },
+        { name: "_rels/.rels", content: rootRelsXml },
+        { name: "xl/workbook.xml", content: workbookXml },
+        { name: "xl/_rels/workbook.xml.rels", content: workbookRelsXml },
+        { name: "xl/styles.xml", content: stylesXml },
+        { name: "xl/worksheets/sheet1.xml", content: sheet1Xml },
+        { name: "xl/worksheets/sheet2.xml", content: sheet2Xml },
+        { name: "xl/worksheets/_rels/sheet2.xml.rels", content: sheet2RelsXml },
+        { name: "xl/drawings/drawing1.xml", content: drawing1Xml },
+        { name: "xl/drawings/_rels/drawing1.xml.rels", content: drawing1RelsXml },
+        { name: "xl/charts/chart1.xml", content: chart1Xml },
+        { name: "xl/charts/chart2.xml", content: chart2Xml }
+      ]);
+    }
+
+    function triggerDownloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportSingleStationExcel() {
+      const icao = state.activeStation;
+      const blob = buildStep3ExcelBlob(icao);
+      if (!blob) return;
+      const filename = `${icao}_數據整合分析.xlsx`;
+      triggerDownloadBlob(blob, filename);
+      showToast(`已匯出完整 整合 Excel：${filename}`, "success");
+    }
+
+    function exportBatchAllStationsExcel() {
+      const readyCodes = state.displayedStations.filter(code => {
+        const s = state.stations[code];
+        return s && s.timelineRows.length > 0;
+      });
+      if (readyCodes.length === 0) return;
+
+      readyCodes.forEach((code, idx) => {
+        setTimeout(() => {
+          const blob = buildStep3ExcelBlob(code);
+          if (blob) {
+            triggerDownloadBlob(blob, `${code}_數據整合分析.xlsx`);
+          }
+        }, idx * 280);
+      });
+      showToast(`已批次匯出 ${readyCodes.length} 個測站之 整合 Excel (.xlsx)！`, "success");
+    }
+
+    // ==========================================================================
+    // UI 狀態與畫面渲染
+    // ==========================================================================
+
+    function renderActiveStationCountsBar(st) {
+      const icao = state.activeStation;
+      const zhName = STATION_NAMES[icao] ? ` ${STATION_NAMES[icao]}` : "";
+      document.getElementById("stationCountsLabel").textContent = `${icao}${zhName}`;
+
+      const badgesEl = document.getElementById("stationCountsBadges");
+      const hasMetar = st && st.metarRows.length > 0;
+      const hasTaf = st && st.tafList.length > 0;
+
+      const metarBadge = hasMetar
+        ? `<span class="status-badge badge-ok">METAR ✓ (${st.metarRows.length}筆)</span>`
+        : `<span class="status-badge badge-wait">METAR</span>`;
+
+      const tafBadge = hasTaf
+        ? `<span class="status-badge badge-ok">TAF ✓ (${st.tafList.length}報)</span>`
+        : `<span class="status-badge badge-wait">TAF</span>`;
+
+      badgesEl.innerHTML = `${metarBadge}${tafBadge}`;
+    }
+
+    function renderRawTafPanel(st) {
+      const cardEl = document.getElementById("rawTafCard");
+      const titleEl = document.getElementById("rawTafTitle");
+      const contentEl = document.getElementById("rawTafContent");
+
+      if (!state.activeRawTafId || !st || !st.tafList) {
+        cardEl.hidden = true;
+        return;
+      }
+
+      const targetSeries = st.evaluatedSeries.find(s => s.taf.id === state.activeRawTafId);
+      if (!targetSeries) {
+        state.activeRawTafId = null;
+        cardEl.hidden = true;
+        return;
+      }
+
+      titleEl.textContent = `${state.activeStation} · ${targetSeries.taf.label}`;
+      contentEl.textContent = targetSeries.taf.rawText || "";
+      cardEl.hidden = false;
+    }
+
+    function renderStationStatusPanel() {
+      const listEl = document.getElementById("stationStatusList");
+      const summaryEl = document.getElementById("totalLoadedSummary");
+      listEl.innerHTML = "";
+
+      let readyCount = 0;
+
+      state.displayedStations.forEach(icao => {
+        const st = state.stations[icao];
+        const hasMetar = st && st.metarRows.length > 0;
+        const hasTaf = st && st.tafList.length > 0;
+        if (hasMetar || hasTaf) readyCount++;
+
+        const item = document.createElement("div");
+        item.className = "station-item";
+
+        const zhName = STATION_NAMES[icao] ? STATION_NAMES[icao] : "";
+        const metarBadge = hasMetar
+          ? `<span class="status-badge badge-ok">METAR ✓ (${st.metarRows.length}筆)</span>`
+          : `<span class="status-badge badge-wait">METAR</span>`;
+
+        const tafBadge = hasTaf
+          ? `<span class="status-badge badge-ok">TAF ✓ (${st.tafList.length}報)</span>`
+          : `<span class="status-badge badge-wait">TAF</span>`;
+
+        item.innerHTML = `
+          <div class="station-code">
+            <span>${icao}</span>
+            <span class="station-name-sub">${zhName}</span>
+          </div>
+          <div class="badges-group">
+            ${metarBadge}
+            ${tafBadge}
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+
+      summaryEl.textContent = readyCount > 0 ? `已載入 ${readyCount} 站` : "尚未載入";
+
+      const pdfStatusEl = document.getElementById("warningPdfStatus");
+      if (state.warningReport) {
+        const tyName = state.warningReport.typhoonName || state.warningReport.fileName;
+        const pdfHrefAttr = state.warningPdfUrl ? `href="${escapeXml(state.warningPdfUrl)}" target="_blank" rel="noopener noreferrer"` : 'href="#"';
+        pdfStatusEl.innerHTML = `
+          <a class="warning-pdf-link" id="linkOpenWarningPdf" ${pdfHrefAttr} title="點擊開啟原始 PDF 檔案">
+            颱風警報統計表 ✓ ${escapeXml(tyName)} ↗
+          </a>
+          <button type="button" class="warning-pdf-sublink" id="btnOpenWarningModal">檢視警報階段</button>
+        `;
+        const openPdfEl = document.getElementById("linkOpenWarningPdf");
+        if (openPdfEl) {
+          openPdfEl.addEventListener("click", (e) => {
+            if (!state.warningPdfUrl) {
+              e.preventDefault();
+              showToast("尚未載入原始 PDF 檔案。", "warn");
+            }
+          });
+        }
+        const openModalBtn = document.getElementById("btnOpenWarningModal");
+        if (openModalBtn) {
+          openModalBtn.addEventListener("click", openWarningDetailModal);
+        }
+      } else {
+        pdfStatusEl.innerHTML = "";
+      }
+    }
+
+    function renderWarningStageControls() {
+      const hintEl = document.getElementById("warningStageHint");
+      const buttons = document.querySelectorAll("#warningStageButtons button[data-stage]");
+      const hasPdf = Boolean(state.warningReport);
+      const shortCode = getShortCodeFromIcao(state.activeStation);
+      const stgMap = hasPdf ? (getStageMapForStation(state.activeStation) || {}) : {};
+
+      if (!hasPdf) {
+        hintEl.textContent = "未載入PDF";
+      } else {
+        const available = ["W00", "W06", "W12"].filter(s => (stgMap[s] && stgMap[s].length > 0));
+        hintEl.textContent = available.length > 0 ? `${shortCode}: ${available.join("/")}` : `${shortCode}: 無W階段`;
+      }
+
+      buttons.forEach(btn => {
+        const stage = btn.getAttribute("data-stage");
+        const hasStageForStation = hasPdf && stgMap[stage] && stgMap[stage].length > 0;
+        btn.disabled = !hasStageForStation;
+        btn.classList.toggle("active", hasStageForStation && state.activeWarningStages.has(stage));
+
+        if (hasStageForStation) {
+          const rangesText = stgMap[stage]
+            .map(iv => `${formatLocalTime(iv.startLocalMs).shortLabel} ~ ${formatLocalTime(iv.endLocalMs).shortLabel}`)
+            .join(", ");
+          btn.title = `${shortCode} ${stage} 時段（資料時間）：${rangesText}`;
+        } else if (hasPdf) {
+          btn.title = `${shortCode} 在此颱風期間無 ${stage} 階段`;
+        } else {
+          btn.title = "未匯入颱風警報統計表 PDF（不影響繪圖功能）";
+        }
+      });
+    }
+
+    function renderStationTabs() {
+      const tabsEl = document.getElementById("stationTabs");
+      tabsEl.innerHTML = "";
+
+      state.displayedStations.forEach(icao => {
+        const st = state.stations[icao];
+        const hasData = st && st.timelineRows.length > 0;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tab-btn ${state.activeStation === icao ? "active" : ""} ${hasData ? "ready" : ""}`;
+        const zhName = STATION_NAMES[icao] ? ` ${STATION_NAMES[icao]}` : "";
+        btn.innerHTML = `<span class="tab-btn-left"><span class="tab-dot"></span><span>${icao}${zhName}</span></span>`;
+        btn.addEventListener("click", () => {
+          state.activeStation = icao;
+          state.hiddenTafIds.clear();
+          state.activeRawTafId = null;
+          renderAll();
+        });
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function updateQuickToggleButtonStates(st) {
+      const btnAmd = document.getElementById("btnToggleAmd");
+      const btnCor = document.getElementById("btnToggleCor");
+      if (!st || st.evaluatedSeries.length === 0) {
+        btnAmd.classList.remove("toggle-active");
+        btnCor.classList.remove("toggle-active");
+        return;
+      }
+
+      const amdSeries = st.evaluatedSeries.filter(s => s.taf.isAmd);
+      const corSeries = st.evaluatedSeries.filter(s => s.taf.isCor);
+
+      const anyAmdChecked = amdSeries.some(s => !state.hiddenTafIds.has(s.taf.id));
+      const anyCorChecked = corSeries.some(s => !state.hiddenTafIds.has(s.taf.id));
+
+      btnAmd.classList.toggle("toggle-active", anyAmdChecked);
+      btnCor.classList.toggle("toggle-active", anyCorChecked);
+    }
+
+    function renderTafChecklist(st) {
+      const listEl = document.getElementById("tafChecklist");
+      listEl.innerHTML = "";
+
+      if (!st || st.evaluatedSeries.length === 0) {
+        listEl.innerHTML = `<div class="taf-empty-hint">請先匯入測站檔案</div>`;
+        updateQuickToggleButtonStates(st);
+        renderRawTafPanel(st);
+        return;
+      }
+
+      st.evaluatedSeries.forEach(s => {
+        const isChecked = !state.hiddenTafIds.has(s.taf.id);
+        const isViewingRaw = state.activeRawTafId === s.taf.id;
+
+        const pairRow = document.createElement("div");
+        pairRow.className = "taf-row-pair";
+
+        // 左側：點擊切換 TAF 勾選與否
+        const label = document.createElement("label");
+        label.className = `taf-check-item ${isChecked ? "" : "unchecked"}`;
+        label.title = `${s.taf.label} (${s.taf.validRange}) `;
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = isChecked;
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) {
+            state.hiddenTafIds.delete(s.taf.id);
+          } else {
+            state.hiddenTafIds.add(s.taf.id);
+          }
+          renderTafChecklist(st);
+          renderChartsAndTable();
+        });
+
+        const swatch = document.createElement("span");
+        swatch.className = "taf-color-dot";
+        swatch.style.backgroundColor = s.taf.color;
+
+        const textSpan = document.createElement("span");
+        textSpan.className = "taf-label-text";
+        textSpan.textContent = s.taf.label;
+
+        label.appendChild(checkbox);
+        label.appendChild(swatch);
+        label.appendChild(textSpan);
+
+        // 右側：點擊切換顯示/隱藏該報原始報文（不寫特別文字）
+        const rawBox = document.createElement("div");
+        rawBox.className = `taf-raw-trigger-box ${isViewingRaw ? "viewing" : ""}`;
+        rawBox.setAttribute("role", "button");
+        rawBox.setAttribute("tabindex", "0");
+        rawBox.setAttribute("aria-label", `檢視 ${s.taf.label} 原始報文`);
+        rawBox.title = `${s.taf.label} 原始報文`;
+
+        const toggleRaw = () => {
+          state.activeRawTafId = state.activeRawTafId === s.taf.id ? null : s.taf.id;
+          renderTafChecklist(st);
+        };
+
+        rawBox.addEventListener("click", toggleRaw);
+        rawBox.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleRaw();
+          }
+        });
+
+        pairRow.appendChild(label);
+        pairRow.appendChild(rawBox);
+        listEl.appendChild(pairRow);
+      });
+
+      updateQuickToggleButtonStates(st);
+      renderRawTafPanel(st);
+    }
+
+    function renderDataTable(st) {
+      const container = document.getElementById("tableContainer");
+      const hint = document.getElementById("tableSummaryHint");
+
+      if (!st || st.timelineRows.length === 0) {
+        hint.textContent = "尚未載入資料 (點擊展開/收合)";
+        container.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:12.5px;">載入資料後將在此顯示各時間點之 METAR 觀測值與各報次 TAF 解析結果。</div>`;
+        return;
+      }
+
+      hint.textContent = `${state.activeStation} 共 ${st.metarRows.length} 筆觀測 / ${st.evaluatedSeries.length} 報 TAF (點擊展開/收合)`;
+
+      let theadRow1 = `
+        <tr>
+          <th rowspan="2">年月</th>
+          <th rowspan="2">日時分</th>
+          <th rowspan="2">LOCAL TIME</th>
+          <th colspan="5" style="background:#e2e8f0;">METAR 實際觀測</th>
+      `;
+      let theadRow2 = `
+        <tr>
+          <th>風向</th>
+          <th>風速</th>
+          <th>最大風(G)</th>
+          <th>陣風(H)</th>
+          <th>最大風(I)</th>
+      `;
+
+      st.evaluatedSeries.forEach(s => {
+        theadRow1 += `<th colspan="2" style="border-bottom: 2px solid ${s.taf.color};">${s.taf.label}</th>`;
+        theadRow2 += `<th>最大風向</th><th>最大風速</th>`;
+      });
+
+      theadRow1 += `</tr>`;
+      theadRow2 += `</tr>`;
+
+      let tbodyHtml = "";
+      st.timelineRows.forEach((tRow, rIdx) => {
+        const meta = (tRow.isObs && tRow.obsRow) ? tRow.obsRow : tRow.syntheticMeta;
+        if (tRow.isObs && tRow.obsRow) {
+          const row = tRow.obsRow;
+          const gustCellClass = row.gustFlag === "G" ? "gust-highlight" : "";
+          tbodyHtml += `
+            <tr>
+              <td>${row.yyyymm}</td>
+              <td>${row.ddhhmm}</td>
+              <td><strong>${row.localShort}</strong></td>
+              <td>${row.windDirRaw}</td>
+              <td>${row.windSpd}</td>
+              <td>${row.rawMaxWind}</td>
+              <td class="${gustCellClass}">${row.gustFlag}</td>
+              <td><strong>${row.formulaMaxWind}</strong></td>
+          `;
+        } else {
+          tbodyHtml += `
+            <tr style="color:#64748b; background:#f8fafc;">
+              <td>${meta.yyyymm}</td>
+              <td>${meta.ddhhmm}</td>
+              <td>${meta.localShort}</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td></td>
+              <td>-</td>
+          `;
+        }
+
+        st.evaluatedSeries.forEach(s => {
+          const pt = tRow.isObs ? s.points[rIdx] : null;
+          if (pt) {
+            tbodyHtml += `<td>${pt.maxDirRaw}</td><td>${pt.maxSpd}</td>`;
+          } else {
+            tbodyHtml += `<td style="color:#cbd5e1;">-</td><td style="color:#cbd5e1;">-</td>`;
+          }
+        });
+
+        tbodyHtml += `</tr>`;
+      });
+
+      container.innerHTML = `
+        <table class="data-table">
+          <thead>${theadRow1}${theadRow2}</thead>
+          <tbody>${tbodyHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function renderChartsAndTable() {
+      const icao = state.activeStation;
+      const st = state.stations[icao];
+      const hasTimeline = st && st.timelineRows.length > 0;
+      const anyStationReady = state.displayedStations.some(code => {
+        const s = state.stations[code];
+        return s && s.timelineRows.length > 0;
+      });
+
+      document.getElementById("btnExportCombinedPng").disabled = !hasTimeline;
+      document.getElementById("btnExportSpeedPng").disabled = !hasTimeline;
+      document.getElementById("btnExportDirPng").disabled = !hasTimeline;
+      document.getElementById("btnExportExcelSingle").disabled = !hasTimeline;
+      document.getElementById("btnExportExcelBatch").disabled = !anyStationReady;
+
+      const emptyEl = document.getElementById("emptyState");
+      const chartsWrapper = document.getElementById("chartsWrapper");
+
+      if (!hasTimeline) {
+        emptyEl.hidden = false;
+        chartsWrapper.hidden = true;
+        emptyEl.querySelector("h3").textContent = `尚未載入 ${icao} 的觀測與預報資料`;
+        emptyEl.querySelector("p").innerHTML = `請在左側拖曳上傳對應的 <span class="code-tag">report_RCTP.csv</span>、<span class="code-tag">report_RCSS.csv</span>、<span class="code-tag">report_RCKH.csv</span> 與單站 <span class="code-tag">TAF_XXXX.txt</span>（或多站聯合 <span class="code-tag">report.txt</span> / <span class="code-tag">TAF_RCXX.txt</span>）。`;
+        renderDataTable(st);
+        return;
+      }
+
+      emptyEl.hidden = true;
+      chartsWrapper.hidden = false;
+
+      const visibleSeries = st.evaluatedSeries.filter(s => !state.hiddenTafIds.has(s.taf.id));
+
+      renderComparisonSvg(
+        document.getElementById("svgSpeedChart"),
+        icao,
+        st.timelineRows,
+        visibleSeries,
+        "speed"
+      );
+
+      renderComparisonSvg(
+        document.getElementById("svgDirChart"),
+        icao,
+        st.timelineRows,
+        visibleSeries,
+        "dir"
+      );
+
+      renderDataTable(st);
+    }
+
+    function renderAll() {
+      const st = state.stations[state.activeStation];
+      renderStationStatusPanel();
+      renderActiveStationCountsBar(st);
+      renderStationTabs();
+      renderWarningStageControls();
+      renderTafChecklist(st);
+      renderChartsAndTable();
+    }
+
+    // ==========================================================================
+    // 事件綁定初始化
+    // ==========================================================================
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const closeRawTaf = () => {
+        state.activeRawTafId = null;
+        renderTafChecklist(state.stations[state.activeStation]);
+      };
+      document.getElementById("btnCloseRawTaf").addEventListener("click", closeRawTaf);
+      document.getElementById("rawTafContent").addEventListener("click", closeRawTaf);
+
+      document.getElementById("btnCloseWarningModal").addEventListener("click", closeWarningDetailModal);
+      document.getElementById("warningModal").addEventListener("click", (e) => {
+        if (e.target.id === "warningModal") {
+          closeWarningDetailModal();
+        }
+      });
+
+      const btnToggleImport = document.getElementById("btnToggleImport");
+      const toggleImportSection = () => setImportCollapsed(!state.importCollapsed);
+      btnToggleImport.addEventListener("click", toggleImportSection);
+      btnToggleImport.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleImportSection();
+        }
+      });
+
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files) {
+          handleFilesUpload(e.target.files);
+          fileInput.value = "";
+        }
+      });
+
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("drag-over");
+      });
+
+      dropzone.addEventListener("dragleave", () => {
+        dropzone.classList.remove("drag-over");
+      });
+
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("drag-over");
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleFilesUpload(e.dataTransfer.files);
+        }
+      });
+
+      const btnToggleTable = document.getElementById("btnToggleTable");
+      const tableDrawer = document.getElementById("tableDrawer");
+      const toggleTable = () => {
+        state.tableExpanded = !state.tableExpanded;
+        tableDrawer.hidden = !state.tableExpanded;
+        btnToggleTable.setAttribute("aria-expanded", String(state.tableExpanded));
+      };
+      btnToggleTable.addEventListener("click", toggleTable);
+      btnToggleTable.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleTable();
+        }
+      });
+
+      const chkShowObserved = document.getElementById("chkShowObserved");
+      chkShowObserved.addEventListener("change", () => {
+        state.showObserved = chkShowObserved.checked;
+        renderChartsAndTable();
+      });
+
+      document.querySelectorAll('input[name="observedWindMode"]').forEach(radio => {
+        radio.addEventListener("change", (e) => {
+          if (e.target.checked) {
+            state.windMode = e.target.value;
+            renderChartsAndTable();
+          }
+        });
+      });
+
+      document.getElementById("btnSelectAll").addEventListener("click", () => {
+        const st = state.stations[state.activeStation];
+        state.showObserved = true;
+        chkShowObserved.checked = true;
+        state.hiddenTafIds.clear();
+        renderTafChecklist(st);
+        renderChartsAndTable();
+      });
+
+      document.getElementById("btnDeselectAll").addEventListener("click", () => {
+        const st = state.stations[state.activeStation];
+        state.showObserved = false;
+        chkShowObserved.checked = false;
+        if (st) {
+          st.evaluatedSeries.forEach(s => state.hiddenTafIds.add(s.taf.id));
+        }
+        renderTafChecklist(st);
+        renderChartsAndTable();
+      });
+
+      document.getElementById("btnToggleAmd").addEventListener("click", () => {
+        const st = state.stations[state.activeStation];
+        if (!st || st.evaluatedSeries.length === 0) return;
+
+        const amdSeries = st.evaluatedSeries.filter(s => s.taf.isAmd);
+        if (amdSeries.length === 0) {
+          showToast(`${state.activeStation} 目前無含 (AMD) 的報次。`, "info");
+          return;
+        }
+
+        const anyAmdChecked = amdSeries.some(s => !state.hiddenTafIds.has(s.taf.id));
+        if (anyAmdChecked) {
+          amdSeries.forEach(s => state.hiddenTafIds.add(s.taf.id));
+        } else {
+          amdSeries.forEach(s => state.hiddenTafIds.delete(s.taf.id));
+        }
+        renderTafChecklist(st);
+        renderChartsAndTable();
+      });
+
+      document.getElementById("btnToggleCor").addEventListener("click", () => {
+        const st = state.stations[state.activeStation];
+        if (!st || st.evaluatedSeries.length === 0) return;
+
+        const corSeries = st.evaluatedSeries.filter(s => s.taf.isCor);
+        if (corSeries.length === 0) {
+          showToast(`${state.activeStation} 目前無含 (COR) 的報次。`, "info");
+          return;
+        }
+
+        const anyCorChecked = corSeries.some(s => !state.hiddenTafIds.has(s.taf.id));
+        if (anyCorChecked) {
+          corSeries.forEach(s => state.hiddenTafIds.add(s.taf.id));
+        } else {
+          corSeries.forEach(s => state.hiddenTafIds.delete(s.taf.id));
+        }
+        renderTafChecklist(st);
+        renderChartsAndTable();
+      });
+
+      document.querySelectorAll("#warningStageButtons button[data-stage]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const stage = btn.getAttribute("data-stage");
+          if (state.activeWarningStages.has(stage)) {
+            state.activeWarningStages.delete(stage);
+          } else {
+            state.activeWarningStages.add(stage);
+          }
+          renderWarningStageControls();
+          renderChartsAndTable();
+        });
+      });
+
+      const dirAxisButtons = document.querySelectorAll("#dirAxisButtons button[data-deg]");
+      dirAxisButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const deg = parseInt(btn.getAttribute("data-deg"), 10) || 0;
+          state.dirStartDeg = deg;
+          dirAxisButtons.forEach(b => b.classList.toggle("toggle-active", b === btn));
+          renderChartsAndTable();
+        });
+      });
+
+      document.getElementById("btnExportSpeedPng").addEventListener("click", () => exportChartsPng("speed"));
+      document.getElementById("btnExportDirPng").addEventListener("click", () => exportChartsPng("dir"));
+      document.getElementById("btnExportCombinedPng").addEventListener("click", () => exportChartsPng("combined"));
+
+      document.getElementById("btnExportExcelSingle").addEventListener("click", exportSingleStationExcel);
+      document.getElementById("btnExportExcelBatch").addEventListener("click", exportBatchAllStationsExcel);
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
