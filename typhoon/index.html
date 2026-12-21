@@ -1,39 +1,88 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>颱風風力預報成果</title><style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#142b40;font:16px/1.7 system-ui,sans-serif}header{background:#102e4b;color:white;padding:40px max(5vw,20px)}header a{color:#bce5ff}h1{font-size:clamp(25px,4vw,40px);margin:8px 0}main{max-width:1200px;margin:auto;padding:24px}nav{display:flex;gap:18px;flex-wrap:wrap}a{color:#0369a1}h2{margin-top:35px} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}.card,details{background:white;border:1px solid #dbe5ee;border-radius:12px;padding:20px;margin:12px 0}.card img{height:200px;object-fit:contain;width:100%;background:#f8fafc}img{max-width:100%;height:auto;display:block;margin:12px auto}summary{cursor:pointer;font-weight:700}small{color:#64748b;font-weight:400}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px;border:1px solid #dbe5ee;text-align:center}th{background:#e5eff7}.scroll{overflow:auto}.btn{display:inline-block;background:#0369a1;color:white;padding:9px 16px;border-radius:7px;text-decoration:none}.note{color:#854d0e;background:#fff7df;padding:12px;border-radius:8px}input{width:100%;padding:12px;border:1px solid #b7c9da;border-radius:8px;font:inherit}.method-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.method-grid>div{padding:12px;background:#f1f5f9;border-radius:8px}.method-grid h3{margin:0 0 6px}.research-img{max-height:1000px;object-fit:contain}.section-heading{scroll-margin-top:20px}button{font:inherit;cursor:pointer;border:1px solid #b7c9da;border-radius:6px;background:white;color:#142b40;padding:5px 12px}summary:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #0369a1;outline-offset:3px}figure{margin:16px 0}figcaption{color:#536b7b;font-size:14px;text-align:center}details[hidden]{display:none}</style><header><a href="../index.html">← 研究成果首頁</a><h1>颱風風力預報成果</h1><p>人工智慧技術應用於颱風期間機場風力預報｜2026年發布警報颱風分析</p><nav><a href="#tools">互動式系統</a><a href="#research">研究成果</a><a href="#future">後續研究方向</a><a href="#cases">颱風個案</a></nav></header><main><h2 id="tools">互動式系統</h2><div class="grid"><article class="card"><h3>颱風最大風比較系統</h3><img src="assets/maxwind.jpg" alt="最大風比較系統介面"><p>匯入機場觀測及TAF報文，比較最大風速與風向，支援測站切換及即時數值查詢。</p><a class="btn" href="max_wind.html" target="_blank">開啟系統</a></article><article class="card"><h3>互動式颱風風力預報輔助系統</h3><img src="assets/dashboard.png" alt="預報輔助系統介面"><p>薔琵颱風桃園機場案例（2026年10月22–24日），比較實際觀測及四種預報指引，切換起報時間。</p><p class="note">氣候統計區間為虛構示意，僅供介面設計討論，不可作為作業依據。</p><a class="btn" href="forecast_dashboard.html" target="_blank">開啟系統</a></article></div><h2 id="research">2026年研究成果</h2><p>依 V1113-4 新版簡報整理：5個颱風、10個機場、4種預報方法。風向誤差在±30°且風速誤差在±5 kt以內視為命中。</p><input id="q" placeholder="搜尋颱風、機場或預報方法" aria-label="搜尋研究成果" oninput="document.querySelectorAll('details').forEach(d=>{d.hidden=!d.textContent.toLowerCase().includes(this.value.toLowerCase());if(this.value.trim()&&!d.hidden)d.open=true})"><p><button onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">全部展開</button> <button onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">全部收合</button></p>
-<details open><summary>分析範圍：2026年發布警報颱風 <small>簡報 4</small></summary><p>AI的預測能力高度依賴訓練資料的完整性與樣本數量，而颱風路徑編號6、3及5分別為訓練資料中占比最高的前三類路徑。</p><div class="scroll"><table><tr><th>颱風</th><th>路徑</th><th>警報</th><th>近臺最低氣壓 (hPa)</th><th>近臺最大風速 (KT)</th><th>近臺7級風半徑 (浬)</th></tr><tr><td>紅霞</td><td>5</td><td>海上</td><td>972</td><td>65</td><td>100</td></tr><tr><td>薔琵</td><td>6</td><td>陸上</td><td>910</td><td>55</td><td>170</td></tr><tr><td>巴威</td><td>1</td><td>陸上</td><td>925</td><td>100</td><td>200</td></tr><tr><td>白海豚</td><td>1</td><td>海上</td><td>950</td><td>80</td><td>150</td></tr><tr><td>沙德爾</td><td>1</td><td>海上</td><td>965</td><td>70</td><td>110</td></tr></table></div><figure><a href="assets/v1113-4/s4_6.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s4_6.png" alt="分析範圍：2026年發布警報颱風圖表"></a></figure></details>
-<details><summary>10個機場訓練資料期間及數量 <small>簡報 5</small></summary><p>AI：非線性加權歷史資料<br>訓練案例：1979–2022年發布陸上警報颱風。<br><br>桃園、松山、高雄及金門機場之歷史訓練資料涵蓋期間最長，其中桃園機場具有最多有效訓練樣本，具備較充分之歷史資料基礎。相較之下，恆春機場訓練樣本數量最少，可能限制模式對不同颱風情境之掌握能力，惟各機場實際預報效能仍須透過獨立個案進行驗證。</p><div class="scroll"><table><tr><th>機場</th><th>訓練資料期間</th><th>訓練資料數量</th></tr><tr><td>RCTP</td><td>1979-2022</td><td>7987</td></tr><tr><td>RCSS</td><td>1979-2022</td><td>6123</td></tr><tr><td>RCKH</td><td>1979-2022</td><td>5070</td></tr><tr><td>RCFN</td><td>1987-2022</td><td>3552</td></tr><tr><td>RCLY</td><td>1996-2022</td><td>2408</td></tr><tr><td>RCGI</td><td>1995-2022</td><td>2360</td></tr><tr><td>RCKW</td><td>2004-2022</td><td>837</td></tr><tr><td>RCBS</td><td>1979-2022</td><td>2749</td></tr><tr><td>RCMT</td><td>1996-2022</td><td>2483</td></tr><tr><td>RCFG</td><td>1996-2022</td><td>1885</td></tr></table></div></details>
-<details><summary>4種預報：AI、歷史推估法、TWRF及WRFD <small>簡報 6</small></summary><div class="method-grid"><div><h3>AI</h3><p>非線性加權<br>歷史颱風及機場觀測資料<br>颱風預報資訊，包含位置、移速、移向</p></div><div><h3>歷史推估法</h3><p>線性平均<br>歷史颱風及機場觀測資料<br>颱風過去位置及移向</p></div><div><h3>TWRF</h3><p>颱風天氣預報模式<br>強化颱風初始化及資料同化<br>高解析度區域可依颱風位置選擇</p></div><div><h3>WRFD</h3><p>區域決定性模式<br>一般區域天氣資料同化</p></div></div></details>
-<details><summary>風向風速預報準確率計算方式-紅霞颱風桃園機場風力預報時序圖 <small>簡報 7</small></summary><p>（1）風向風速預報正確定義為，風向在±30度以內及風速在±5KT以內。<br>（2）總共19個預報可計算準確率，風向風速正確有10個，準確率為53%(10/19)</p><figure><a href="assets/v1113-4/s7_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s7_5.png" alt="風向風速預報準確率計算方式-紅霞颱風桃園機場風力預報時序圖圖表"></a></figure></details>
-<details><summary>紅霞颱風平均風向風速預報準確率熱力圖 <small>簡報 8</small></summary><p>（1）072400Z至12Z期間，比較10個機場之4種預報方法平均命中率 <br>（2）在桃園、松山、豐年、恆春、金門及北竿共6個機場，AI預報能力優於TWRF及WRFD</p><figure><a href="assets/v1113-4/s8_4.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s8_4.png" alt="紅霞颱風平均風向風速預報準確率熱力圖圖表"></a></figure></details>
-<details open><summary>AI風力預報整體表現 <small>簡報 10</small></summary><div class="scroll"><table><tr><th>颱風</th><th>AI優勢機場數</th><th>分析摘要</th></tr><tr><td>紅霞 <br>NOUL</td><td>6</td><td>係因路徑預報無顯著偏差且此路徑為訓練資料中佔比較高</td></tr><tr><td>薔琵<br>CHAMPI</td><td>3 (10/22)及<br>1 (10/23)</td><td>路徑及強度預報與實際有顯著偏差，致AI風力預報表現不佳</td></tr><tr><td>巴威<br>BAVI</td><td>3</td><td>路徑預報與實際有顯著偏差，致AI風力預報表現不佳</td></tr><tr><td>白海豚<br>DOLPHIN</td><td>1</td><td>僅桃園機場較佳</td></tr><tr><td>沙德爾<br>SAUDEL</td><td>3</td><td>桃園、松山及南竿機場較佳</td></tr></table></div><p class="note">簡報整體比較表與後附個案頁對薔琵及沙德爾的優勢機場數描述不完全一致；此處保留原簡報表格，個案頁亦保留原文，待確認統計口徑後再統一。</p><figure><a href="assets/v1113-4/s10_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s10_5.png" alt="AI風力預報整體表現圖表"></a></figure></details>
-<details><summary>AI風力預報整體表現-AI與TWRF命中率差值圖 <small>簡報 11</small></summary><figure><a href="assets/v1113-4/s11_4.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s11_4.png" alt="AI風力預報整體表現-AI與TWRF命中率差值圖圖表"></a></figure></details>
-<details><summary>紅霞、薔琵及巴威颱風於桃園機場風力預報問題比較 <small>簡報 12</small></summary><div class="scroll"><table><tr><th>颱風</th><th>AI風力預報問題</th><th>路徑誤差</th></tr><tr><td>紅霞</td><td>未能及時反映風速減弱</td><td>8–20浬</td></tr><tr><td>薔琵</td><td>風速持續高估</td><td>6–48浬</td></tr><tr><td>巴威</td><td>強風持續時間高估</td><td>10–52浬</td></tr><tr><td>AI模式對颱風期間機場風速減弱過程之掌握仍有改善空間，而颱風路徑及強度預報誤差可能是影響因素之一</td><td></td><td></td></tr></table></div><figure><a href="assets/v1113-4/s12_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s12_5.png" alt="紅霞、薔琵及巴威颱風於桃園機場風力預報問題比較圖表"></a></figure></details>
-<details open><summary>紅霞颱風-桃園機場風速時序變化 <small>簡報 13</small></summary><p>紅霞颱風路徑預報誤差相對有限，預報路徑誤差8-20浬，惟AI模式於7月24日19Z後未反映機場風速減弱趨勢，AI模式對颱風環流演變及機場局地風場變化之掌握能力仍有改善空間。</p><figure><a href="assets/v1113-4/s13_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s13_5.png" alt="紅霞颱風-桃園機場風速時序變化圖表"></a></figure></details>
-<details><summary>薔琵颱風-桃園機場風速時序變化 <small>簡報 14</small></summary><p>颱風路徑及強度預報與實際有顯著偏差，預報路徑誤差6-48浬，且AI 持續高估風速 ，致AI預報風速與觀測差異大</p><figure><a href="assets/v1113-4/s14_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s14_5.png" alt="薔琵颱風-桃園機場風速時序變化圖表"></a></figure></details>
-<details><summary>巴威颱風-桃園機場風速時序變化 <small>簡報 15</small></summary><p>颱風路徑預報與實際有顯著偏差，預報路徑誤差10-52浬，且AI 高估強風持續時間 ，致AI預報風速與觀測差異大</p><figure><a href="assets/v1113-4/s15_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s15_5.png" alt="巴威颱風-桃園機場風速時序變化圖表"></a></figure></details>
-<details><summary>初步結果及主要限制 1/2 <small>簡報 16</small></summary><p>（1）AI預報能力具有明顯的「機場差異」與「颱風個案差異」，並非所有機場及所有颱風均優於傳統模式：紅霞颱風期間，AI在松山、豐年、桃園、恆春、金門及北竿等6個機場優於傳統模式，顯示在部分機場已具相當預報能力；但薔琵、巴威、白海豚及沙德爾颱風期間，AI優勢機場明顯減少，說明AI預報效能仍高度受到颱風路徑、環流特性及訓練樣本代表性的影響。<br><br>（2）桃園機場具有7987筆訓練資料，為本研究10個機場中最多，具備較充分之歷史資料基礎。分析結果顯示，AI 模式於紅霞及部分其他颱風案例具有較佳預報表現，惟薔琵個案之預報準確率仍明顯低於傳統數值模式。顯示訓練資料數量雖為影響 AI 預報能力的重要因素，但颱風路徑與強度預報誤差、歷史案例代表性及機場局地風場特性，亦可能影響模式預報表現。<br><br>（3）颱風路徑類型之訓練資料占比，並非決定AI預報能力唯一因素：紅霞颱風屬訓練資料占比較高之第5類路徑，AI 於較多機場具有預報優勢；惟薔琵颱風同屬訓練資料占比較高之第6類路徑，AI 預報表現卻相對較差。顯示路徑類型之訓練資料占比並非影響 AI 預報能力的唯一因素，仍須進一步評估歷史案例相似程度、颱風預報誤差及機場風場特性之影響。</p></details>
-<details><summary>初步結果及主要限制 2/2 <small>簡報 17</small></summary><p>（4）颱風路徑及強度預報誤差仍可能成為AI風力預報的重要誤差來源：薔琵及巴威颱風案例中，颱風預報位置與實際位置存在顯著偏差；此類上游颱風位置或路徑誤差，將進一步影響各機場風向、風速及強風時段的判斷，因此AI模型改善不能只增加測站資料，亦應強化颱風位置、移動方向、距離、強度及環流結構等颱風特徵的輸入與即時修正能力。<br><br>（5）現階段AI較適合作為傳統數值模式的「互補預報工具」，尚不宜全面取代TWRF或WRFD：綜合5個颱風案例，AI在部分機場具有明顯優勢，但不同颱風與機場間穩定性仍不足；因此實務作業上宜採取AI＋TWRF＋WRFD多模式整合，依機場、颱風路徑型態及預報時效給予不同權重，以提高整體颱風期間機場風力預報的穩定性。</p></details>
-<details open><summary>結論 <small>簡報 19</small></summary><p>本次分析顯示，AI已具備提升機場颱風風力預報的潛力，但其優勢高度取決於「高品質觀測資料、足夠且具代表性的颱風訓練樣本，以及正確的颱風路徑與強度資訊」。因此建議以「改善資料、強化泛化能力（Generalization Ability）及建立AI與數值模式融合機制」為方向持續進行相關研究，以提升AI於不同颱風型態及不同機場的穩定預報能力。</p></details>
-<details><summary>後續建議 <small>簡報 20</small></summary><p>經與臺灣大學研究團隊討論，針對AI風力預報模型之預報表現及後續改善方向，獲致以下初步結論：<br>（1）評估納入海上警報颱風歷史案例，擴充AI模型訓練資料，以提升不同颱風情境之預報能力。<br>（2）研議以本總臺機場觀測資料(AWOS)，並評估中央氣象署鄰近測站資料之可用性，補充機場歷史觀測資料，以提升模型預報之穩定性及準確度。<br>（3）針對南、北竿機場，研議依其機場地理環境及颱風影響特性，篩選符合受影響條件之歷史颱風案例，重新建置風力預報訓練資料。</p></details>
-<h2 id="future" class="section-heading">後續研究方向</h2><p>以下為系統改善規劃及方法示意，尚非本次五颱風的獨立驗證結果。</p>
-<details open><summary>整合互動式視覺化技術、氣候統計及人工智慧技術之機場颱風風力預報系統 <small>簡報 22</small></summary><p>經氣象中心討論，針對颱風風力預報系統後續強化方向，獲致以下初步方向：<br>颱風風力預報專屬之互動式網頁：縮短資訊取得時間，降低頁面切換頻率，讓預報員專注在資料判讀，以提升颱風風力預報編報效能及準確度。<br>風速及風向氣候統計區間：視覺化呈現每一個颱風合理風速及風向範圍，以加強預報員辨識每一個颱風所處的情境。<br>歷史颱風預報命中率熱力圖：視覺化呈現每一個預報模式過去表現，協助預報員判斷哪一個模式表現較為優異，值得作為主要編報依據。<br>TWRF搭配CNN局地化：AI技術調整TWRF預報數值，使其符合機場特性。<br>TWRF搭配XGBoost（極限梯度提升）局地化：依據預報員經驗設計颱風專屬XGBoost模型，再以XGBoost模型調整TWRF預報數值，使其符合機場特性。</p></details>
-<details><summary>颱風風力預報專屬之互動式網頁 <small>簡報 23</small></summary><p>一體化呈現、即時數值查詢、機場切換、預報批次選擇、圖表及資料下載</p><p>預報資訊一體化呈現<br>即時數值查詢<br>機場切換<br>預報批次選擇<br>圖表及資料下載</p><figure><a href="assets/v1113-4/s23_4.jpg" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s23_4.jpg" alt="颱風風力預報專屬之互動式網頁圖表"></a></figure></details>
-<details><summary>氣候統計及數值模式預報並呈 <small>簡報 24</small></summary><p>比較不同預報數值並辨識是否為合理風速及風向區間</p><figure><a href="assets/v1113-4/s24_4.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s24_4.png" alt="氣候統計及數值模式預報並呈圖表"></a></figure></details>
-<details><summary>歷史颱風預報命中率熱力圖 <small>簡報 25</small></summary><figure><a href="assets/v1113-4/s25_4.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s25_4.png" alt="歷史颱風預報命中率熱力圖圖表"></a></figure></details>
-<details open><summary>TWRF搭配CNN局地化 <small>簡報 26</small></summary><p>TWRF 在桃園機場單一網格點的風速只有8KT，但桃園機場北方的風場都是大於8KT，甚至超過20KT。<br>AI技術（CNN，卷積神經網路）可以利用機場周邊完整的二維風場，辨識上游強風區、風向轉變、地形阻擋及風速梯度等空間特徵，<br>利用CNN學習這些特徵與機場實際風速的關係，進而產製更符合機場特性的風力預報。</p><figure><a href="assets/v1113-4/s26_4.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s26_4.png" alt="TWRF搭配CNN局地化圖表"></a><figcaption>圖為 NCDR StormCast 產品示例（非 TWRF 原始風場）；用於說明二維區域風場之概念。</figcaption></figure></details>
-<details open><summary>TWRF搭配XGBoost局地化 <small>簡報 27</small></summary><p>XGBoost 透過多棵決策樹進行非線性迴歸，逐步降低模式預報誤差。<br>相較 CNN，XGBoost 可透過特徵重要性及分支條件輔助解釋預報結果；可依預報員經驗選擇具物理意義的輸入特徵。</p><figure><a href="assets/v1113-4/s27_4.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s27_4.png" alt="TWRF搭配XGBoost局地化圖表"></a><figcaption>假設性條件及風速，非香港天文台實際決策樹。</figcaption></figure><h3>香港天文台研究參考</h3><p>香港天文台整合 METAR、颱風位置與強度預報、OCF 及區域氣壓資訊，建立分時效的機場風速預報模型。作為 TWRF 局地化研究的參考，並非本次台灣機場分析的驗證結果。</p><figure><a href="assets/v1113-4/hko_xgboost_architecture.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/hko_xgboost_architecture.png" alt="香港天文台 XGBoost 預報架構"></a><figcaption>依 Kok et al. (2025) 研究整理，非原論文圖。</figcaption></figure><p><a href="https://www.weather.gov.hk/en/publica/reprint/files/r1832.pdf" target="_blank" rel="noopener">香港天文台研究原文（PDF）</a></p></details>
-<h2 id="cases" class="section-heading">各颱風個案與路徑誤差</h2>
-<details><summary>紅霞颱風 <small>簡報 28</small></summary><p>7月24日08L本中心發布第1次颱風警報，開始颱風警報作業。<br>7月25日08L結束颱風警報作業。<br>受紅霞颱風影響，7月24日桃園機場國內線取消20架次、延誤3架次，國際線取消2架次<br>桃園機場風速大於20KT期間為7月24日15L至7月25日02L。<br>7月24日20L颱風7級風暴風半徑較12小時前略微增加。</p><figure><a href="assets/v1113-4/s28_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s28_5.png" alt="紅霞颱風圖表"></a></figure></details>
-<details><summary>紅霞颱風平均風向風速預報準確率 <small>簡報 29</small></summary><p>（1）072400Z至12Z期間，比較10個機場之4種預報方法平均命中率 <br>（2）在桃園、松山、豐年、恆春、金門及北竿共6個機場，AI預報能力優於TWRF及WRFD</p><figure><a href="assets/v1113-4/s29_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s29_5.png" alt="紅霞颱風平均風向風速預報準確率圖表"></a></figure></details>
-<details><summary>薔琵颱風 <small>簡報 30</small></summary><p>10月22日08L本中心發布第1次颱風警報，開始颱風警報作業。<br>10月24日14L結束颱風警報作業。<br>受薔琵颱風影響，桃園機場截至10月23日上午09L，因颱風取消596架次航班。<br>路徑及強度預報與實際有顯著偏差。</p><figure><a href="assets/v1113-4/s30_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s30_5.png" alt="薔琵颱風圖表"></a></figure></details>
-<details><summary>薔琵颱風10月22日平均風向風速預報準確率 <small>簡報 31</small></summary><p>（1）102200Z至18Z期間，比較10個機場之4種預報方法平均命中率 <br>（2）松山及南竿機場，AI預報能力優於TWRF及WRFD</p><figure><a href="assets/v1113-4/s31_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s31_5.png" alt="薔琵颱風10月22日平均風向風速預報準確率圖表"></a></figure></details>
-<details><summary>薔琵颱風10月23日平均風向風速預報準確率 <small>簡報 32</small></summary><p>（1）102300Z至18Z期間，比較10個機場之4種預報方法平均命中率 <br>（2）僅蘭嶼機場，AI預報能力優於TWRF及WRFD</p><figure><a href="assets/v1113-4/s32_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s32_5.png" alt="薔琵颱風10月23日平均風向風速預報準確率圖表"></a></figure></details>
-<details><summary>巴威颱風 <small>簡報 33</small></summary><p>7月9日15L本中心發布第1次颱風警報，開始颱風警報作業。<br>7月11日上午暴風圈進入本島東北部。<br>7月12日03L暴風圈脫離北竿及南竿機場，結束巴威颱風警報作業。<br>桃園國際機場7月11日航班全數取消且無航班起降。<br>路徑預報與實際有顯著偏差，實際路徑偏北</p><figure><a href="assets/v1113-4/s33_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s33_5.png" alt="巴威颱風圖表"></a></figure></details>
-<details><summary>巴威颱風平均風向風速預報準確率 <small>簡報 34</small></summary><p>（1）070906Z至071000Z期間，比較10個機場之4種預報方法平均命中率 <br>（2）在松山、桃園及南竿共3個機場，AI預報能力優於TWRF及WRFD</p><figure><a href="assets/v1113-4/s34_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s34_5.png" alt="巴威颱風平均風向風速預報準確率圖表"></a></figure></details>
-<details><summary>白海豚颱風 <small>簡報 35</small></summary><p>8月07日21L本中心發布第1次颱風警報，開始颱風警報作業。<br>8月09日21L結束颱風警報作業。<br>8月09日台北往返金門航線7個架次全部停航。</p><figure><a href="assets/v1113-4/s35_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s35_5.png" alt="白海豚颱風圖表"></a></figure></details>
-<details><summary>白海豚颱風平均風向風速預報準確率 <small>簡報 36</small></summary><p>（1）080712Z至080906Z期間，比較10個機場之4種預報方法平均命中率 <br>（2）僅桃園機場，AI預報能力優於TWRF及WRFD</p><figure><a href="assets/v1113-4/s36_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s36_5.png" alt="白海豚颱風平均風向風速預報準確率圖表"></a></figure></details>
-<details><summary>沙德爾颱風 <small>簡報 37</small></summary><p>8月27日08L本中心發布第1次颱風警報，開始颱風警報作業。<br>8月28日14L結束颱風警報作業。</p><figure><a href="assets/v1113-4/s37_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s37_5.png" alt="沙德爾颱風圖表"></a></figure></details>
-<details><summary>沙德爾颱風平均風向風速預報準確率 <small>簡報 38</small></summary><p>（1）082700Z至18Z期間，比較10個機場之4種預報方法平均命中率 <br>（2）僅在松山機場，AI預報能力優於TWRF及WRFD。桃園機場 AI 與 TWRF、WRFD 之預報命中率相近。</p><figure><a href="assets/v1113-4/s38_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s38_5.png" alt="沙德爾颱風平均風向風速預報準確率圖表"></a></figure></details>
-<details><summary>紅霞颱風-桃園機場風速時序變化 <small>簡報 39</small></summary><p>紅霞颱風路徑預報與實際路徑差異相對有限，預報路徑誤差8-20浬，惟AI模式於7月24日19Z後未能適時反映機場風速減弱趨勢，AI模式對颱風環流演變及機場局地風場變化之掌握能力仍有改善空間。</p><div class="scroll"><table><tr><th>資料時間(UTC)</th><th>預報路徑誤差(浬)</th></tr><tr><td>072408</td><td>20</td></tr><tr><td>072414</td><td>08</td></tr><tr><td>072420</td><td>16</td></tr></table></div><figure><a href="assets/v1113-4/s39_5.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s39_5.png" alt="紅霞颱風-桃園機場風速時序變化圖表"></a></figure></details>
-<details><summary>薔琵颱風-桃園機場風速時序變化 <small>簡報 40</small></summary><p>颱風路徑及強度預報與實際有顯著偏差，預報路徑誤差6-48浬，且AI 持續高估風速 ，致AI預報風速與觀測差異大</p><div class="scroll"><table><tr><th>資料時間(UTC)</th><th>預報路徑誤差(浬)</th></tr><tr><td>102209</td><td>06</td></tr><tr><td>102212</td><td>13</td></tr><tr><td>102215</td><td>08</td></tr><tr><td>102218</td><td>08</td></tr><tr><td>102221</td><td>18</td></tr><tr><td>102300</td><td>48</td></tr><tr><td>102303</td><td>24</td></tr><tr><td>102306</td><td>28</td></tr><tr><td>102309</td><td>18</td></tr><tr><td>102312</td><td>39</td></tr><tr><td>102315</td><td>16</td></tr><tr><td>102318</td><td>26</td></tr></table></div><figure><a href="assets/v1113-4/s40_6.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s40_6.png" alt="薔琵颱風-桃園機場風速時序變化圖表"></a></figure></details>
-<details><summary>巴威颱風-桃園機場風速時序變化 <small>簡報 41</small></summary><p>颱風路徑預報與實際有顯著偏差，且AI預報強風持續時間高估 ，<br>致AI預報風速與觀測差異大</p><div class="scroll"><table><tr><th>資料時間(UTC)</th><th>預報路徑誤差(浬)</th></tr><tr><td>070908</td><td>41</td></tr><tr><td>070912</td><td>12</td></tr><tr><td>070918</td><td>21</td></tr><tr><td>071000</td><td>13</td></tr><tr><td>071006</td><td>18</td></tr><tr><td>071009</td><td>21</td></tr><tr><td>071012</td><td>12</td></tr><tr><td>071015</td><td>13</td></tr><tr><td>071018</td><td>36</td></tr><tr><td>071021</td><td>52</td></tr><tr><td>071100</td><td>34</td></tr><tr><td>071103</td><td>10</td></tr><tr><td>071106</td><td>26</td></tr></table></div><figure><a href="assets/v1113-4/s41_6.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s41_6.png" alt="巴威颱風-桃園機場風速時序變化圖表"></a></figure></details>
-<details><summary>颱風預報路徑誤差時序變化 <small>簡報 42</small></summary><figure><a href="assets/v1113-4/s42_4.png" target="_blank" rel="noopener"><img class="research-img" loading="lazy" src="assets/v1113-4/s42_4.png" alt="颱風預報路徑誤差時序變化圖表"></a></figure></details><p>來源：2026_typhoon_aviation_routes_V1113-4.pptx。圖表點擊可放大。研究成果與系統原型分開呈現。</p></main></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>颱風期間機場風力預報研究</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-height:100%;background:#14171b;color:#e4e8ed;font:15px system-ui,"Noto Sans TC",sans-serif}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 16px max(12px,env(safe-area-inset-bottom));gap:10px}
+main{width:min(100%, calc((100dvh - 88px) * 16 / 9));aspect-ratio:16/9;display:grid;place-items:center;background:#fff;overflow:hidden;box-shadow:0 5px 30px #0005}
+#slide{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+nav{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+button,select{min-height:40px;border:1px solid #464c55;border-radius:6px;background:#242a32;color:inherit;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover:not(:disabled),select:hover{background:#37404d}
+button:disabled{opacity:.32;cursor:default}
+button:focus-visible,select:focus-visible{outline:2px solid #9ac7ff;outline-offset:2px}
+#page{min-width:85px;text-align:center;font-variant-numeric:tabular-nums}
+select{padding:6px 8px}
+@media(max-width:600px){body{padding:6px 4px max(8px,env(safe-area-inset-bottom))}main{width:100%}nav{gap:6px}button{padding:8px 10px}}
+@media(max-height:400px) and (orientation:landscape){body{padding:5px;gap:5px}main{width:min(100%,calc((100dvh - 52px)*16/9))}button,select{min-height:32px;padding:4px 10px}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="投影片">
+<img id="slide" src="slides/slide-01.png" alt="第 1 張投影片" draggable="false">
+</main>
+<nav aria-label="投影片頁面控制">
+<button id="prev" type="button" aria-label="上一頁">‹ 上一頁</button>
+<span id="page" aria-live="polite">1 / 42</span>
+<button id="next" type="button" aria-label="下一頁">下一頁 ›</button>
+<select id="jump" aria-label="跳至指定頁面"></select>
+<button id="fullscreen" type="button" aria-label="全螢幕">全螢幕</button>
+</nav>
+<script>
+(() => {
+  'use strict';
+  const total = 42;
+  const slide = document.getElementById('slide');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const page = document.getElementById('page');
+  const jump = document.getElementById('jump');
+  const stage = document.getElementById('stage');
+  const full = document.getElementById('fullscreen');
+  const url = n => 'slides/slide-' + String(n).padStart(2,'0') + '.png';
+  let current = 1;
+  for (let n=1;n<=total;n++) {
+    const option = document.createElement('option');
+    option.value = n;
+    option.textContent = '第 ' + n + ' 頁';
+    jump.appendChild(option);
+  }
+  function show(n, updateHash=true) {
+    current = Math.max(1, Math.min(total, Number(n)||1));
+    slide.src = url(current);
+    slide.alt = '第 ' + current + ' 張投影片';
+    page.textContent = current + ' / ' + total;
+    prev.disabled = current === 1;
+    next.disabled = current === total;
+    jump.value = current;
+    if (updateHash) history.replaceState(null, '', '#slide=' + current);
+    if (current < total) new Image().src = url(current + 1);
+    if (current > 1) new Image().src = url(current - 1);
+  }
+  function fromHash(){ const match = location.hash.match(/^#slide=(\d+)$/); show(match ? Number(match[1]) : 1,false); }
+  prev.addEventListener('click',()=>show(current-1));
+  next.addEventListener('click',()=>show(current+1));
+  jump.addEventListener('change',()=>show(jump.value));
+  window.addEventListener('hashchange',fromHash);
+  document.addEventListener('keydown',e=>{
+    if (['SELECT','INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName)) return;
+    if (['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)) {e.preventDefault();show(current+1);}
+    if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) {e.preventDefault();show(current-1);}
+    if(e.key==='Home'){e.preventDefault();show(1);}
+    if(e.key==='End'){e.preventDefault();show(total);}
+  });
+  let sx=0,sy=0;
+  stage.addEventListener('touchstart',e=>{sx=e.changedTouches[0].clientX;sy=e.changedTouches[0].clientY;},{passive:true});
+  stage.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)show(current+(dx<0?1:-1));},{passive:true});
+  if (!document.documentElement.requestFullscreen) full.hidden=true;
+  full.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}});
+  document.addEventListener('fullscreenchange',()=>{full.textContent=document.fullscreenElement?'離開全螢幕':'全螢幕';});
+  fromHash();
+})();
+</script>
+</body>
+</html>
