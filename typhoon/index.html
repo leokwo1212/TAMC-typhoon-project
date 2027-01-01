@@ -1,9 +1,96 @@
-<!DOCTYPE html>
-
-<html lang="zh-Hant"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>航空氣象研究成果平台</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f1f5f8;color:#18364b;font:16px/1.65 system-ui,'Microsoft JhengHei',sans-serif}header{background:#102f48;color:white;padding:46px max(24px,calc((100% - 1080px)/2));}header p{color:#c1d6e4;margin:0}h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:12px 0}main{max-width:1128px;margin:auto;padding:30px 24px}h2{font-size:23px}button,a.btn{font:inherit;font-weight:600;border:1px solid #b5cad7;border-radius:8px;padding:10px 16px;background:white;color:#173b56;cursor:pointer;text-decoration:none;display:inline-block}button:hover,a.btn:hover{background:#e2edf4}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.tile{background:white;border:1px solid #d7e2e9;border-radius:12px;overflow:hidden;padding:24px;display:flex;flex-direction:column;align-items:flex-start}.tile h3{margin:10px 0;font-size:22px}.tile p{color:#50677a;margin:0 0 20px}.tile .btn{margin-top:auto;background:#276b62;color:white;border:0}.tile .btn:hover{background:#1b514a}.tag{font-size:12px;color:#467467;font-weight:bold;letter-spacing:.05em}.muted{color:#6b7d8a;font-size:14px}.cover{width:100%;aspect-ratio:16/9;object-fit:contain;background:#eef4f7;border-radius:6px}footer{border-top:1px solid #d7e2e9;margin-top:40px;padding:20px 0;font-size:14px;color:#647889}dialog{border:1px solid #b5cad7;border-radius:14px;max-width:min(92vw,480px);padding:24px;color:#18364b;overflow-wrap:anywhere}dialog::backdrop{background:#102f4899}#qr img{width:240px;max-width:100%;height:auto;display:block;margin:16px auto}#status{min-height:1.5em;color:#c1d6e4;font-size:14px;margin-top:10px}.pending{background:#f9fbfc}a:focus-visible,button:focus-visible{outline:3px solid #f1b84d;outline-offset:3px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.grid{grid-template-columns:1fr}}.tile .tag{margin-top:12px}.placeholder{display:grid;place-items:center;background:#e8eff4;color:#557385;font-size:42px;font-weight:300}
-.resource-actions{width:100%;display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:4px}.tile .resource-actions .btn{margin:0;flex:1;text-align:center}.tile .resource-actions .download{background:white;color:#173b56;border:1px solid #b5cad7}.tile .resource-actions .download:hover{background:#e2edf4}.resource-actions button:disabled{opacity:.55;cursor:default;flex:1}.file-info{font-size:13px;color:#647889;margin-top:10px}.downloads-note{font-size:14px;color:#50677a;margin-top:-8px;margin-bottom:22px}
-.resource-actions{display:grid;grid-template-columns:1fr 1fr}.resource-actions .btn:first-child,.resource-actions button:first-child{grid-column:1/-1}.resource-actions button{font-size:14px}.resource-actions .download{font-size:14px}@media(max-width:420px){.resource-actions{grid-template-columns:1fr}}
-.systems{margin-top:36px}.systems .cover{object-fit:contain}.systems .tile .btn{background:#215b83}.systems .tile .btn:hover{background:#174363}
-.typhoon-grid{grid-template-columns:repeat(3,minmax(0,1fr))}main>.systems{margin-top:0;margin-bottom:36px} .typhoon-grid .tile h3{font-size:20px}@media(max-width:900px){.typhoon-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.typhoon-grid{grid-template-columns:1fr}}.typhoon-grid .tile .system-subtitle{font-size:15px;font-weight:600;color:#276b62;margin:-5px 0 14px;line-height:1.5}.cover-link{display:block;width:100%;line-height:0;border-radius:6px;cursor:pointer}.cover-link .cover{display:block}</style></head><body><header><p>臺北航空氣象中心 ／ 研究成果</p><h1>航空氣象研究成果平台</h1><p>Aviation Weather Research</p><div class="actions"><button id="share">分享網頁</button><button id="copy">複製網址</button><button id="qrbtn">QR Code</button><button id="line">LINE 分享</button></div><div id="status" role="status"></div></header><main><section class="systems"><h2>颱風風力預報整合系統</h2><p class="downloads-note">2026年颱風研究成果及多模式風力預報輔助工具。</p><div class="grid typhoon-grid"><article class="tile"><a class="cover-link" href="typhoon/"><img alt="颱風研究簡報封面" class="cover" src="cover.jpg"/></a><span class="tag">已收錄 · 2026</span><h3>颱風風力預報</h3><p>五個颱風、十個機場、四種預報方法。2026年最新版簡報、熱力圖與個案分析（43頁），逐頁呈現原始投影片。</p><div class="resource-actions"><a class="btn" href="typhoon/">研究成果瀏覽 →</a></div><div class="file-info">目前僅提供線上瀏覽</div></article><article class="tile"><a class="cover-link" href="typhoon/forecast_dashboard_CHAMPI_25_50_100km.html"><img alt="颱風風力預報整合系統介面" class="cover" src="typhoon/assets/forecast_dashboard_preview.png"/></a><span class="tag">歷史氣候統計 · 4 種半徑 × 2 種方法</span><h3>颱風風力預報整合系統</h3><p class="system-subtitle">數值模式 × 人工智慧 × 歷史氣候統計</p><p>整合桃園機場平均風速觀測、風向、TWRF、WRFD、AI及歷史推估。可切換預報起始時間、25／50／75／100公里搜尋半徑，以及等權重或距離加權（σ＝50公里），顯示歷史風速眾數及P10–P90、P25–P75氣候統計區間。</p><div class="resource-actions"><a class="btn" href="typhoon/forecast_dashboard_CHAMPI_25_50_100km.html">開啟系統 →</a></div></article><article class="tile"><a class="cover-link" href="typhoon/wind_forecast_map.html"><img alt="風力預報整合地圖：最大風速時序與颱風路徑" class="cover" src="typhoon/assets/wind_forecast_map_preview.png"/></a><span class="tag">歷史最大風 · 路徑偏移分析</span><h3><a href="typhoon/wind_forecast_map.html" style="color:inherit;text-decoration:none">風力預報整合地圖</a></h3><p>整合桃園機場最大風觀測、數值模式預報及1979–2022年歷史最大風氣候統計。可切換東風、東南風眾數及出現機率圖層，並在搜尋半徑內選點探索颱風路徑偏移對風速眾數的影響。</p><div class="resource-actions"><a class="btn" href="typhoon/wind_forecast_map.html">開啟地圖 →</a></div></article></div></section><h2>其他航空氣象研究成果</h2><p class="downloads-note">研究成果提供線上瀏覽（「其他」尚未上架）；不提供檔案下載。</p><div class="grid"><article class="tile"><a class="cover-link" href="visibility/"><img alt="低能見度研究簡報封面" class="cover" src="visibility.jpg"/></a><span class="tag">已收錄 · 18 張</span><h3>桃園機場低能見度</h3><p>新版 LSTM 六小時能見度預報、起霧氣候統計、個案驗證與研究成果（18 張）。</p><div class="resource-actions"><a class="btn" href="visibility/">研究成果瀏覽 →</a></div><div class="file-info">目前僅提供線上瀏覽</div></article><article class="tile"><a class="cover-link" href="thunderstorm/"><img alt="午後熱雷雨研究簡報封面" class="cover" src="thunderstorm.jpg"/></a><span class="tag">已收錄 · 20 張</span><h3>松山機場午後熱雷雨</h3><p>新版午後雷雨氣候統計、客觀預報方法及三小時 AI 雷雨預報研究（20 張）。</p><div class="resource-actions"><a class="btn" href="thunderstorm/">研究成果瀏覽 →</a></div><div class="file-info">目前僅提供線上瀏覽</div></article><article class="tile pending"><div aria-hidden="true" class="cover placeholder">＋</div><span class="tag">預留研究分類</span><h3>其他</h3><p>其他航空氣象研究及技術成果。</p><div class="resource-actions"><button disabled="True">研究成果瀏覽</button></div><div class="file-info">尚未上架</div></article></div><footer>航空氣象研究成果平台 · 研究資料以各報告版本為準</footer></main><dialog id="qr"><h2>掃描 QR Code</h2><p id="qrnote"></p><div id="qrimage"></div><p class="muted" id="qrurl"></p><button id="close">關閉</button></dialog><script>
-const $=id=>document.getElementById(id);const url=()=>"https://leokwo1212.github.io/TAMC-typhoon-project/";const online=()=>true;const status=t=>$('status').textContent=t;function ready(){if(!online()){status('請先發布至 GitHub Pages，再使用公開網址分享。');return false}return true}async function copy(){if(!ready())return;try{await navigator.clipboard.writeText(url());status('已複製網站網址')}catch{prompt('請複製網站網址',url())}}$('copy').onclick=copy;$('share').onclick=async()=>{if(!ready())return;if(navigator.share){try{await navigator.share({title:document.title,url:url()})}catch(e){if(e.name!=='AbortError')await copy()}}else await copy()};$('line').onclick=()=>{if(ready())window.open('https://social-plugins.line.me/lineit/share?url='+encodeURIComponent(url()),'_blank','noopener,noreferrer')};$('qrbtn').onclick=()=>{if(!ready())return;$('qrurl').textContent=url();$('qrnote').textContent='使用手機相機掃描，即可開啟入口網站。QR Code 對應目前已發布的入口網站網址。';let im=new Image();im.alt='入口網站 QR Code';im.referrerPolicy='no-referrer';im.onerror=()=>{$('qrnote').textContent='QR Code 服務無法連線，請改用複製網址。'};im.src='qr-code.png';$('qrimage').replaceChildren(im);$('qr').showModal()};$('close').onclick=()=>$('qr').close();</script></body></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>颱風期間機場風力預報研究</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-height:100%;background:#14171b;color:#e4e8ed;font:15px system-ui,"Noto Sans TC",sans-serif}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 16px max(12px,env(safe-area-inset-bottom));gap:10px}
+main{width:min(100%, calc((100dvh - 88px) * 16 / 9));aspect-ratio:16/9;display:grid;place-items:center;background:#fff;overflow:hidden;box-shadow:0 5px 30px #0005}
+#slide{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+nav{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+button,select{min-height:40px;border:1px solid #464c55;border-radius:6px;background:#242a32;color:inherit;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover:not(:disabled),select:hover{background:#37404d}
+button:disabled{opacity:.32;cursor:default}
+button:focus-visible,select:focus-visible{outline:2px solid #9ac7ff;outline-offset:2px}
+#page{min-width:85px;text-align:center;font-variant-numeric:tabular-nums}
+select{padding:6px 8px}
+@media(max-width:600px){body{padding:6px 4px max(8px,env(safe-area-inset-bottom))}main{width:100%}nav{gap:6px}button{padding:8px 10px}}
+@media(max-height:400px) and (orientation:landscape){body{padding:5px;gap:5px}main{width:min(100%,calc((100dvh - 52px)*16/9))}button,select{min-height:32px;padding:4px 10px}}
+</style>
+<style id="portal-home-navigation-style">
+.portal-home-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:1px solid #464c55;border-radius:6px;background:#242a32;color:inherit;padding:8px 14px;font:inherit;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.portal-home-link:hover{background:#37404d}
+.portal-home-link:focus-visible{outline:2px solid #9ac7ff;outline-offset:2px}
+@media(max-width:600px){.portal-home-link{padding:8px 10px}}
+@media(max-height:400px) and (orientation:landscape){.portal-home-link{min-height:32px;padding:4px 10px}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="投影片">
+<img id="slide" src="slides/slide-01.png" alt="第 1 張投影片" draggable="false">
+</main>
+<nav aria-label="投影片頁面控制">
+<a id="portal-home-link" class="portal-home-link" href="../index.html" aria-label="回到首頁">← 回到首頁</a>
+<button id="prev" type="button" aria-label="上一頁">‹ 上一頁</button>
+<span id="page" aria-live="polite">1 / 43</span>
+<button id="next" type="button" aria-label="下一頁">下一頁 ›</button>
+<select id="jump" aria-label="跳至指定頁面"></select>
+<button id="fullscreen" type="button" aria-label="全螢幕">全螢幕</button>
+</nav>
+<script>
+(() => {
+  'use strict';
+  const total = 43;
+  const slide = document.getElementById('slide');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const page = document.getElementById('page');
+  const jump = document.getElementById('jump');
+  const stage = document.getElementById('stage');
+  const full = document.getElementById('fullscreen');
+  const url = n => 'slides/slide-' + String(n).padStart(2,'0') + '.png';
+  let current = 1;
+  for (let n=1;n<=total;n++) {
+    const option = document.createElement('option');
+    option.value = n;
+    option.textContent = '第 ' + n + ' 頁';
+    jump.appendChild(option);
+  }
+  function show(n, updateHash=true) {
+    current = Math.max(1, Math.min(total, Number(n)||1));
+    slide.src = url(current);
+    slide.alt = '第 ' + current + ' 張投影片';
+    page.textContent = current + ' / ' + total;
+    prev.disabled = current === 1;
+    next.disabled = current === total;
+    jump.value = current;
+    if (updateHash) history.replaceState(null, '', '#slide=' + current);
+    if (current < total) new Image().src = url(current + 1);
+    if (current > 1) new Image().src = url(current - 1);
+  }
+  function fromHash(){ const match = location.hash.match(/^#slide=(\d+)$/); show(match ? Number(match[1]) : 1,false); }
+  prev.addEventListener('click',()=>show(current-1));
+  next.addEventListener('click',()=>show(current+1));
+  jump.addEventListener('change',()=>show(jump.value));
+  window.addEventListener('hashchange',fromHash);
+  document.addEventListener('keydown',e=>{
+    if (['SELECT','INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName)) return;
+    if (['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)) {e.preventDefault();show(current+1);}
+    if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) {e.preventDefault();show(current-1);}
+    if(e.key==='Home'){e.preventDefault();show(1);}
+    if(e.key==='End'){e.preventDefault();show(total);}
+  });
+  let sx=0,sy=0;
+  stage.addEventListener('touchstart',e=>{sx=e.changedTouches[0].clientX;sy=e.changedTouches[0].clientY;},{passive:true});
+  stage.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)show(current+(dx<0?1:-1));},{passive:true});
+  if (!document.documentElement.requestFullscreen) full.hidden=true;
+  full.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}});
+  document.addEventListener('fullscreenchange',()=>{full.textContent=document.fullscreenElement?'離開全螢幕':'全螢幕';});
+  fromHash();
+})();
+</script>
+</body>
+</html>

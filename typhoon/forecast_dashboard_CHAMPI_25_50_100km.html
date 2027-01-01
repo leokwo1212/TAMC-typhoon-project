@@ -29,10 +29,16 @@ html,body {margin:0;padding:0;background:#fff;color:#233447;font-family:system-u
 @media(max-width:600px){.dashboard-header{padding:8px 7px 0}.dashboard-header h1{margin:0}.climate-control-row{gap:6px 12px}.climate-controls{font-size:12px}.climate-controls select{padding:5px}.climate-status{font-size:11px}.forecast-legend-row{gap:9px}}
 .forecast-legend-item[hidden],.control-field[hidden]{display:none}
 .forecast-legend-item:disabled{opacity:.3;cursor:not-allowed}
-</style></head>
+</style><style id="portal-home-navigation-style">
+.portal-home-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:32px;padding:5px 10px;border:1px solid #a8bacb;border-radius:6px;background:#f2f7fc;color:#234766;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.portal-home-link:hover{background:#e2effb;border-color:#7298be}
+.portal-home-link:focus-visible{outline:2px solid #3277b5;outline-offset:2px}
+</style>
+</head>
 <body>
 <header class="dashboard-header">
 <div class="dashboard-top-scroll"><div class="dashboard-top-row">
+<a id="portal-home-link" class="portal-home-link" href="../index.html" aria-label="回到首頁">← 回到首頁</a>
 <h1>颱風風力預報整合系統</h1>
 <div class="climate-controls" aria-label="預報及氣候統計設定">
 <div class="climate-control-row">
